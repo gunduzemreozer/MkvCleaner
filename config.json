@@ -1,0 +1,17 @@
+{
+  "audio": {
+    "preferred_languages": ["tur"],
+    "keep_original_language": true,
+    "keep_all_preferred_tracks": true,
+    "prefer_best_quality": true,
+    "default_language": "original"
+  },
+  "subtitles": {
+    "preferred_languages": ["tur"],
+    "keep_original_language": true,
+    "default_language": "tur",
+    "detect_external_subtitles": true,
+    "ask_to_add_external_subtitles": true,
+    "external_subtitle_default_language": "tur"
+  }
+}
