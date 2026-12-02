@@ -30,9 +30,13 @@ from selection import (
 
 from remux import output_path, remux
 from movie_lookup import lookup_original_languages, select_movie, select_movie_filename
-from subtitle_sync import main as subtitle_main
+from subtitle_cache import CACHE_FOLDER, cache_files, remove_cache_files
+from subtitle_sync import clean_movie_subtitle_cache, main as subtitle_main
 from subtitles import ExternalSubtitle, prepared_turkish_subtitle, select_external_subtitles, yes_no
+from questions import BackAtFirstQuestion, run_questionnaire
 from ui import _, get_language, set_language
+
+BACK_TO_PATH = -1
 
 
 def print_table(headers: list[str], rows: list[list]) -> None:
@@ -189,6 +193,7 @@ def print_command_guide() -> None:
     ])
     print(_("\nReplace the sample file names with your own paths. See README.md for details."))
     print(_("Menu option 4 finds a Turkish subtitle and carries it into the remux workflow."))
+    print(_("Menu option 8 cleans cached subtitles and saved transcript reports in one folder."))
 
 
 def choose_interface_language() -> None:
@@ -210,7 +215,10 @@ def remux_from_menu(movie: Path, *, find_turkish: bool = False) -> int:
     if find_turkish:
         subtitle_path = movie.with_suffix(".tr.srt")
         if subtitle_path.is_file():
-            if not yes_no(_("Use existing {0} without rechecking timing?", subtitle_path.name)):
+            reuse = yes_no_or_back(_("Use existing {0} without rechecking timing?", subtitle_path.name))
+            if reuse is None:
+                return BACK_TO_PATH
+            if not reuse:
                 print(_("Combined operation cancelled."))
                 return 0
         else:
@@ -222,10 +230,82 @@ def remux_from_menu(movie: Path, *, find_turkish: bool = False) -> int:
         external_subtitle = prepared_turkish_subtitle(subtitle_path)
         print(_("Turkish subtitle ready for remux: {0}", subtitle_path.name))
 
-    flags = ["--remux"]
-    if yes_no(_("Look up the film title and original language online?")):
-        flags.append("--lookup-title")
-    return main([*flags, str(movie)], external_subtitle=external_subtitle)
+    return main(["--remux", str(movie)], external_subtitle=external_subtitle, menu_lookup=True)
+
+
+def yes_no_or_back(prompt: str) -> bool | None:
+    while True:
+        value = input(_("{0} [y/N, b=back]: ", prompt)).strip().lower()
+        if value in {"", "n", "no", "h", "hayır", "hayir"}:
+            return False
+        if value in {"y", "yes", "e", "evet"}:
+            return True
+        if value in {"b", "back", "geri"}:
+            return None
+        print(_("Please enter y or n, or b to return to the movie path."))
+
+
+def ask_title_lookup() -> bool:
+    while True:
+        value = input(_("Look up the film title and original language online? [y/N]: ")).strip().lower()
+        if value in {"", "n", "no", "h", "hayır", "hayir"}:
+            return False
+        if value in {"y", "yes", "e", "evet"}:
+            return True
+        print(_("Please enter y or n."))
+
+
+def clean_cache_from_menu() -> None:
+    value = input(_("Drag in a movie folder or an MKV (Enter to go back): ")).strip()
+    if not value:
+        return
+    path = entered_path(value).absolute()
+    if path.name == CACHE_FOLDER:
+        folder = path.parent
+    elif path.is_dir():
+        folder = path
+    elif path.suffix.casefold() == ".mkv" and path.is_file():
+        folder = path.parent
+    else:
+        raise ValueError(_("Choose an existing movie folder or MKV file."))
+
+    recursive = yes_no(_("Search subfolders too?")) if path.is_dir() and path.name != CACHE_FOLDER else False
+    folders = [folder]
+    if recursive:
+        def scan_error(error: OSError) -> None:
+            print(_("Could not scan folder: {0}", error.filename or error))
+
+        for current, directories, _files in os.walk(folder, followlinks=False, onerror=scan_error):
+            directories[:] = [
+                name for name in directories
+                if name != CACHE_FOLDER and not (Path(current) / name).is_symlink()
+                and not (Path(current) / name).is_junction()
+            ]
+            current_folder = Path(current)
+            if current_folder != folder:
+                folders.append(current_folder)
+
+    found = []
+    for item in folders:
+        try:
+            found.append((item, cache_files(item, include_reports=True)))
+        except OSError as error:
+            print(_("Could not scan folder: {0}", error.filename or item / CACHE_FOLDER))
+    found = [(item, files) for item, files in found if files]
+    count = sum(len(files) for _, files in found)
+    if not count:
+        print(_("No generated subtitle cache files found in this folder."))
+        return
+    size = 0
+    for item, files in found:
+        folder_size = sum(file.lstat().st_size for file in files)
+        size += folder_size
+        print(_("Cache: {0} | {1} file(s) | {2}", item / CACHE_FOLDER, len(files), format_size(folder_size)))
+    print(_("Total: {0} file(s) in {1} cache folder(s), {2}.", count, len(found), format_size(size)))
+    if not yes_no(_("Remove the listed cache files?")):
+        return
+    removed = sum(remove_cache_files(item, files) for item, files in found)
+    print(_("Removed {0} cached subtitle or transcript file(s).", removed))
 
 
 def run_menu() -> int:
@@ -239,11 +319,12 @@ def run_menu() -> int:
                 "  5  " + _("Check the timing of an existing Turkish subtitle"),
                 "  6  " + _("Show the command guide"),
                 "  7  Language / Dil (" + ("Türkçe" if get_language() == "tr" else "English") + ")",
+                "  8  " + _("Clean the subtitle cache"),
                 "  0  " + _("Exit"),
             ))
         )
         try:
-            choice = input(_("Choose an option [0-7]: ")).strip()
+            choice = input(_("Choose an option [0-8]: ")).strip()
             if choice == "0":
                 return 0
             if choice == "6":
@@ -252,28 +333,44 @@ def run_menu() -> int:
             if choice == "7":
                 choose_interface_language()
                 continue
+            if choice == "8":
+                clean_cache_from_menu()
+                continue
             if choice not in {"1", "2", "3", "4", "5"}:
                 print(_("Choose a number from the menu."))
                 continue
 
-            value = input(_("Drag in the MKV or enter its path (Enter to go back): ")).strip()
+            while True:
+                value = input(_("Drag in the MKV or enter its path (Enter to go back, b=previous): ")).strip()
+                if value.casefold() in {"b", "back", "geri"}:
+                    value = ""
+                    break
+                if not value:
+                    break
+                movie = entered_path(value).absolute()
+                file_path = str(movie)
+
+                if choice == "1":
+                    result = main(["--analyze-only", file_path])
+                elif choice == "2":
+                    result = subtitle_main(["--find-turkish", file_path])
+                elif choice in {"3", "4"}:
+                    result = remux_from_menu(movie, find_turkish=choice == "4")
+                    if result == BACK_TO_PATH:
+                        continue
+                else:
+                    value = input(_("Drag in the Turkish SRT (Enter to use an embedded subtitle, b=previous): ")).strip()
+                    if value.casefold() in {"b", "back", "geri"}:
+                        continue
+                    paths = [file_path]
+                    if value:
+                        paths.append(str(entered_path(value).absolute()))
+                    result = subtitle_main(paths)
+                break
+            else:
+                continue
             if not value:
                 continue
-            movie = entered_path(value).absolute()
-            file_path = str(movie)
-
-            if choice == "1":
-                result = main(["--analyze-only", file_path])
-            elif choice == "2":
-                result = subtitle_main(["--find-turkish", file_path])
-            elif choice in {"3", "4"}:
-                result = remux_from_menu(movie, find_turkish=choice == "4")
-            else:
-                value = input(_("Drag in the Turkish SRT (Enter to use an embedded subtitle): ")).strip()
-                paths = [file_path]
-                if value:
-                    paths.append(str(entered_path(value).absolute()))
-                result = subtitle_main(paths)
             if result == 130:
                 return result
         except EOFError:
@@ -285,7 +382,10 @@ def run_menu() -> int:
             print(_("Error: {0}", error), file=sys.stderr)
 
 
-def main(argv: list[str] | None = None, *, external_subtitle: ExternalSubtitle | None = None) -> int:
+def main(
+    argv: list[str] | None = None, *, external_subtitle: ExternalSubtitle | None = None,
+    menu_lookup: bool = False,
+) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv:
         return run_menu()
@@ -363,48 +463,54 @@ def main(argv: list[str] | None = None, *, external_subtitle: ExternalSubtitle |
         if args.analyze_only:
             return 0
 
-        config = load_config()
-        audio_config = config["audio"]
-        subtitle_config = config["subtitles"]
-        audio_tracks = [t for t in tracks if t["type"] == "audio"]
-        subtitle_tracks = [t for t in tracks if t["type"] == "subtitles"]
-        if not audio_tracks:
-            raise ValueError(_("At least one audio track is required."))
-        movie = select_movie(file_path.stem) if args.lookup_title else None
-        online_languages = lookup_original_languages(movie) if movie is not None else ()
-        original = select_original_language(audio_tracks, online_languages)
-        audio_ids = select_tracks(
-            audio_tracks, "audio",
-            suggested_ids=recommend_tracks(audio_tracks, original, audio_config),
-        )
-        subtitle_ids = select_tracks(
-            subtitle_tracks, "subtitle", allow_empty=True,
-            suggested_ids=recommend_tracks(subtitle_tracks, original, subtitle_config),
-        )
-        external = [external_subtitle] if external_subtitle else select_external_subtitles(file_path, subtitle_config)
-        default_audio = select_default_audio(audio_tracks, audio_ids, original, audio_config)
-        subtitle_default_language = subtitle_config["default_language"]
-        if subtitle_default_language == "original":
-            subtitle_default_language = original
-        elif subtitle_default_language == "none":
-            subtitle_default_language = None
-        default_subtitle = select_default_subtitle(
-            subtitle_tracks, subtitle_ids, external, subtitle_default_language,
-        )
-        selection = TrackSelection(audio_ids, subtitle_ids, external, default_audio, default_subtitle)
-        if args.lookup_title:
-            filename = select_movie_filename(movie)
-        else:
-            filename = args.output_name or ""
-        output = output_path(file_path, filename)
-        print_operation_preview(tracks, selection, file_path.stat().st_size, output)
+        def interactive_operation() -> int:
+            config = load_config()
+            audio_config = config["audio"]
+            subtitle_config = config["subtitles"]
+            audio_tracks = [t for t in tracks if t["type"] == "audio"]
+            subtitle_tracks = [t for t in tracks if t["type"] == "subtitles"]
+            if not audio_tracks:
+                raise ValueError(_("At least one audio track is required."))
+            lookup_title = ask_title_lookup() if menu_lookup else args.lookup_title
+            movie = select_movie(file_path.stem) if lookup_title else None
+            online_languages = lookup_original_languages(movie) if movie is not None else ()
+            original = select_original_language(audio_tracks, online_languages)
+            audio_ids = select_tracks(
+                audio_tracks, "audio",
+                suggested_ids=recommend_tracks(audio_tracks, original, audio_config),
+            )
+            subtitle_ids = select_tracks(
+                subtitle_tracks, "subtitle", allow_empty=True,
+                suggested_ids=recommend_tracks(subtitle_tracks, original, subtitle_config),
+            )
+            external = [external_subtitle] if external_subtitle else select_external_subtitles(file_path, subtitle_config)
+            default_audio = select_default_audio(audio_tracks, audio_ids, original, audio_config)
+            subtitle_default_language = subtitle_config["default_language"]
+            if subtitle_default_language == "original":
+                subtitle_default_language = original
+            elif subtitle_default_language == "none":
+                subtitle_default_language = None
+            default_subtitle = select_default_subtitle(
+                subtitle_tracks, subtitle_ids, external, subtitle_default_language,
+            )
+            selection = TrackSelection(audio_ids, subtitle_ids, external, default_audio, default_subtitle)
+            filename = select_movie_filename(movie) if lookup_title else (args.output_name or "")
+            output = output_path(file_path, filename)
+            print_operation_preview(tracks, selection, file_path.stat().st_size, output)
 
-        if args.remux:
-            remux(file_path, data, selection, output)
-        else:
-            print(_("\nPreview only. No files were created."))
+            if args.remux:
+                if remux(file_path, data, selection, output) is not None:
+                    clean_movie_subtitle_cache(file_path, subtitle_tracks, container.get("segment_uid"))
+            else:
+                print(_("\nPreview only. No files were created."))
+            return 0
 
-        return 0
+        try:
+            return run_questionnaire(interactive_operation)
+        except BackAtFirstQuestion:
+            if menu_lookup:
+                return BACK_TO_PATH
+            raise ValueError(_("There is no previous question."))
 
     except KeyboardInterrupt:
         print(_("\nOperation cancelled."), file=sys.stderr)

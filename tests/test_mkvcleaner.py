@@ -35,8 +35,10 @@ from selection import (
     select_tracks,
     subtitle_kind,
 )
+from subtitle_cache import CACHE_FOLDER
 from subtitles import ExternalSubtitle, select_external_subtitles, yes_no
 from tests import EnglishUiTestCase
+from questions import run_questionnaire
 
 
 def track(track_id, kind="audio", language="deu", codec="AC-3", **properties):
@@ -228,6 +230,24 @@ class SelectionTests(QuietTestCase):
 
 
 class ExternalSubtitleTests(QuietTestCase):
+    def test_appledouble_metadata_sidecar_is_not_listed_as_subtitle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            movie = folder / "1917.mkv"
+            real_subtitle = folder / "1917.en.srt"
+            metadata_sidecar = folder / "._1917.en.srt"
+            movie.touch()
+            real_subtitle.touch()
+            metadata_sidecar.touch()
+
+            with patch("subtitles.identify", return_value={"tracks": [track(0, "subtitles", codec="SubRip/SRT")]}):
+                with patch("builtins.input", side_effect=["y", "1", "", "", "n", "", "n"]):
+                    selected = select_external_subtitles(movie, DEFAULT_CONFIG["subtitles"])
+
+            self.assertEqual(len(selected), 1)
+            self.assertEqual(selected[0].path, real_subtitle)
+            self.assertNotIn(metadata_sidecar.name, self.stdout.getvalue())
+
     def test_external_subtitles_can_be_skipped_without_discovery(self):
         config = DEFAULT_CONFIG["subtitles"]
         with patch("builtins.input", return_value="") as prompt:
@@ -282,6 +302,18 @@ class ExternalSubtitleTests(QuietTestCase):
 
 
 class ConfigAndCliTests(QuietTestCase):
+    def test_questionnaire_back_reasks_the_previous_question(self):
+        def workflow():
+            first = input("First question [default]: ") or "default"
+            second = input("Second question [default]: ") or "default"
+            return first, second
+
+        with patch("builtins.input", side_effect=["first", "b", "revised", "second revised"]):
+            self.assertEqual(
+                run_questionnaire(workflow),
+                ("revised", "second revised"),
+            )
+
     def test_missing_and_partial_config(self):
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory, "config.json")
@@ -367,20 +399,74 @@ class ConfigAndCliTests(QuietTestCase):
                         self.assertIs(yes_no(ui._("Start remux?")), expected)
                     entered.assert_called_once_with(f"{prompt} [y/N]: ")
 
+    def test_cache_menu_removes_only_generated_files_after_confirmation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / CACHE_FOLDER
+            cache.mkdir()
+            cached = cache / ("a" * 64 + ".srt")
+            report = cache / ("spoilers-whisper-audio-1-" + "b" * 64 + ".txt")
+            unrelated = cache / "notes.txt"
+            sidecar = root / "Movie.tr.srt"
+            for path in (cached, report, unrelated, sidecar):
+                path.touch()
+            with patch("builtins.input", side_effect=["8", str(root), "n", "n", "8", str(cache), "y", "0"]):
+                self.assertEqual(main.main([]), 0)
+            self.assertFalse(cached.exists())
+            self.assertFalse(report.exists())
+            self.assertTrue(unrelated.exists())
+            self.assertTrue(sidecar.exists())
+            self.assertIn("Removed 2 cached subtitle or transcript file(s).", self.stdout.getvalue())
+
+    def test_recursive_cache_cleanup_lists_and_cleans_nested_folders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("one", "nested/two"):
+                cache = root / name / CACHE_FOLDER
+                cache.mkdir(parents=True)
+                (cache / ("a" * 64 + ".srt")).write_bytes(b"example")
+            sidecar = root / "one" / "film.tr.srt"
+            sidecar.touch()
+            with patch("builtins.input", side_effect=["8", str(root), "y", "n", "8", str(root), "y", "y", "0"]):
+                self.assertEqual(main.main([]), 0)
+            self.assertFalse((root / "one" / CACHE_FOLDER).exists())
+            self.assertFalse((root / "nested/two" / CACHE_FOLDER).exists())
+            self.assertTrue(sidecar.exists())
+            self.assertIn("Total: 2 file(s) in 2 cache folder(s)", self.stdout.getvalue())
+
+    def test_cache_scan_reports_inaccessible_folder_and_continues(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / "film" / CACHE_FOLDER
+            cache.mkdir(parents=True)
+            (cache / ("a" * 64 + ".srt")).touch()
+
+            def walk(_folder, *, followlinks, onerror):
+                onerror(PermissionError(1, "Operation not permitted", str(root / ".Spotlight-V100")))
+                yield str(root / "film"), [], []
+
+            with (
+                patch("main.os.walk", side_effect=walk),
+                patch("builtins.input", side_effect=["8", str(root), "y", "n", "0"]),
+            ):
+                self.assertEqual(main.main([]), 0)
+            self.assertIn("Could not scan folder:", self.stdout.getvalue())
+            self.assertIn("Total: 1 file(s) in 1 cache folder(s)", self.stdout.getvalue())
+
     def test_menu_remux_reuses_preview_and_confirmation(self):
         with tempfile.TemporaryDirectory() as directory:
             movie = Path(directory, "Bir film.mkv")
             movie.touch()
             data = {"tracks": [track(1, flag_original=True)]}
             with (
-                patch("builtins.input", side_effect=["3", str(movie), "", "", "", "", "", "n", "0"]) as prompt,
+                patch("builtins.input", side_effect=["3", str(movie), "n", "", "", "", "", "", "n", "0"]) as prompt,
                 patch("main.identify", return_value=data),
                 patch("main.select_movie") as lookup,
                 patch("remux.shutil.which", return_value="mkvmerge"),
             ):
                 self.assertEqual(main.main([]), 0)
             lookup.assert_not_called()
-            self.assertIn("Start remux? [y/N]: ", [call.args[0] for call in prompt.call_args_list])
+            self.assertIn("Start remux? [y/N] [b=previous]: ", [call.args[0] for call in prompt.call_args_list])
             self.assertFalse(movie.with_suffix(".cleaned.mkv").exists())
 
     def test_combined_menu_passes_the_prepared_turkish_subtitle_to_remux(self):
@@ -397,7 +483,7 @@ class ConfigAndCliTests(QuietTestCase):
                 subtitle.write_bytes(payload)
                 return 0
 
-            inputs = ["4", f'"{movie}"', "", "", "", "", "", "0"]
+            inputs = ["4", f'"{movie}"', "n", "", "", "", "", "", "0"]
             with (
                 patch("builtins.input", side_effect=inputs) as prompt,
                 patch("main.subtitle_main", side_effect=find_subtitle) as sync,
@@ -415,7 +501,7 @@ class ConfigAndCliTests(QuietTestCase):
 
     def test_combined_menu_skips_remux_after_uncertain_timing(self):
         with (
-            patch("builtins.input", side_effect=["4", "Movie.mkv", "0"]),
+            patch("builtins.input", side_effect=["4", "Movie.mkv", "n", "0"]),
             patch("main.subtitle_main", return_value=2) as sync,
             patch("main.remux") as run_remux,
         ):
@@ -429,7 +515,7 @@ class ConfigAndCliTests(QuietTestCase):
             movie = Path(directory, "Movie.mkv")
             movie.with_suffix(".tr.srt").write_bytes(b"previous subtitle")
             with (
-                patch("builtins.input", side_effect=["4", str(movie), "n", "0"]),
+                patch("builtins.input", side_effect=["4", str(movie), "n", "n", "0"]),
                 patch("main.subtitle_main") as sync,
                 patch("main.remux") as run_remux,
             ):
@@ -487,7 +573,7 @@ class ConfigAndCliTests(QuietTestCase):
                                 self.assertEqual(main.main(), 0)
             lookup.assert_called_once_with(path.stem)
             languages.assert_called_once_with(movie)
-            self.assertEqual(prompt.call_args_list[0].args, ("Original language [eng]: ",))
+            self.assertEqual(prompt.call_args_list[0].args, ("Original language [eng] [b=previous]: ",))
             mux.assert_called_once_with(path, data, TrackSelection([11, 12], [20], [], 11, None), output)
             self.assertIn(str(output), self.stdout.getvalue())
             self.assertFalse(output.exists())

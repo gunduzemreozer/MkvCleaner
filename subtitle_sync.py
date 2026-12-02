@@ -21,6 +21,7 @@ from typing import Callable
 from languages import track_language
 from mkv import identify
 from selection import audio_rank, special_audio, subtitle_kind
+from subtitle_cache import CACHE_FOLDER, RETENTION_DAYS, cache_files, remove_cache_files
 from subtitle_search import OpenSubtitles, SubtitleCandidate, download_text, file_search_parameters, imdb_number
 from ui import _
 
@@ -29,7 +30,6 @@ BIN_MS = 100
 INITIAL_TURKISH_CANDIDATES = 3
 FRAME_SCALES = (1.0, 1000 / 1001, 1001 / 1000, 24 / 25, 25 / 24, 960 / 1001, 1001 / 960)
 DEFAULT_MODEL = Path.home() / "Library" / "Caches" / "MkvCleaner" / "ggml-base.en-q5_1.bin"
-CACHE_FOLDER = ".mkvcleaner-subtitle-cache"
 SRT_TIME = r"(\d{1,3}):(\d{2}):(\d{2})[,.](\d{3})"
 SRT_RANGE = re.compile(rf"^{SRT_TIME}\s+-->\s+{SRT_TIME}(?:\s.*)?$")
 WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?", re.UNICODE)
@@ -393,19 +393,40 @@ def track_cache_identity(movie: Path, track_id: int | str) -> str:
     return sha256(repr(identity).encode("utf-8", errors="surrogatepass")).hexdigest()
 
 
-def load_embedded_srt(
-    mkvextract: str, movie: Path, track_id: int, directory: Path, language: str,
-    segment_uid: str | None = None,
-) -> list[Cue]:
+def embedded_cache_paths(movie: Path, track_id: int, segment_uid: str | None) -> tuple[Path, Path]:
     cache = movie.parent / CACHE_FOLDER
-    legacy_identity = track_cache_identity(movie, track_id)
-    legacy = cache / f"{legacy_identity}.srt"
+    legacy = cache / f"{track_cache_identity(movie, track_id)}.srt"
     cached = legacy
     if segment_uid:
         # SMB can assign a different device or inode after remounting the same file.
         source = movie.stat()
         identity = (segment_uid, track_id, source.st_size, source.st_mtime_ns)
         cached = cache / f"{sha256(repr(identity).encode('utf-8')).hexdigest()}.srt"
+    return cached, legacy
+
+
+def clean_movie_subtitle_cache(movie: Path, tracks: list[dict], segment_uid: str | None) -> None:
+    try:
+        existing = cache_files(movie.parent)
+        if not existing:
+            return
+        movie_files = {
+            path for track in tracks if track["type"] == "subtitles"
+            for path in embedded_cache_paths(movie, track["id"], segment_uid)
+        }
+        removed = remove_cache_files(movie.parent, [path for path in existing if path in movie_files])
+        if removed:
+            print(_("Removed {0} cached subtitle file(s) for the remuxed movie.", removed))
+    except OSError:
+        print(_("Could not clean the subtitle cache in the movie folder."))
+
+
+def load_embedded_srt(
+    mkvextract: str, movie: Path, track_id: int, directory: Path, language: str,
+    segment_uid: str | None = None,
+) -> list[Cue]:
+    cached, legacy = embedded_cache_paths(movie, track_id, segment_uid)
+    cache = cached.parent
 
     for source_srt in dict.fromkeys((cached, legacy)):
         try:
@@ -420,7 +441,7 @@ def load_embedded_srt(
         source_srt = directory / f"{track_id}.srt"
         extract_embedded_srt(mkvextract, movie, track_id, source_srt, language)
         cues = read_srt(source_srt)
-    if legacy_identity != track_cache_identity(movie, track_id):
+    if legacy.stem != track_cache_identity(movie, track_id):
         raise ValueError(_("The MKV changed while its {0} subtitle was being extracted.", _(language)))
 
     try:
@@ -711,6 +732,13 @@ def check_subtitle(args: argparse.Namespace) -> int:
         raise FileNotFoundError(_("Whisper model not found. Supply a downloaded model with --model."))
     ffmpeg, whisper = tool("ffmpeg"), tool(args.whisper)
     info = identify(movie)
+    try:
+        cutoff = time.time() - RETENTION_DAYS * 86400
+        removed = remove_cache_files(movie.parent, cache_files(movie.parent, older_than=cutoff))
+        if removed:
+            print(_("Removed {0} expired cached subtitle file(s).", removed))
+    except OSError:
+        print(_("Could not clean the subtitle cache in the movie folder."))
     container = info.get("container", {}).get("properties", {})
     duration = container.get("duration")
     segment_uid = container.get("segment_uid")

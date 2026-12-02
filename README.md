@@ -23,6 +23,7 @@ The interface starts in English. Select **7 · Language / Dil** to switch to Tur
 | **5** | Check the timing of an existing Turkish SRT. Press Enter at the SRT prompt to use an embedded track. |
 | **6** | Show the command guide. |
 | **7** | Choose English or Turkish for the interface. |
+| **8** | Clean subtitle caches and transcript reports in a folder, optionally including subfolders. |
 | **0** | Exit. |
 
 Use **4** to find a Turkish subtitle and remux the movie in one workflow. Choose the MKV once. A verified `.tr.srt` is added to the remux preview automatically. If that file already exists, the menu asks whether to reuse it as-is. If subtitle preparation fails or timing is uncertain, the workflow stops before remux. You still choose the retained tracks and confirm before writing the new MKV.
@@ -72,6 +73,8 @@ MkvCleaner uses short samples of English dialogue to verify an English SRT again
 The automatic finder uses an embedded full English SRT when available. With English dialogue and no embedded full English SRT, it can try up to two online English references. After a reference is verified, it checks the first three Turkish candidates and expands the search when the match is weak or unclear. It applies a supported correction when needed, then saves the best match as `.tr.srt`. An uncertain result leaves no output file.
 
 Existing SRTs are preserved. Use `--output` to save a found subtitle elsewhere, `--encoding cp1254` to check a Windows-1254 SRT, and `--audio-id` or `--reference-id` to select specific English tracks. Embedded SRTs are cached in `.mkvcleaner-subtitle-cache/` next to the movie. `--save-transcripts` writes a diagnostic report containing sampled dialogue.
+
+When you run a subtitle check, MkvCleaner clears extracted SRT cache entries written more than seven days ago in that folder. A successful remux also clears cache entries it can match to that source MKV. For immediate cleanup, choose **8**, give a movie folder or MKV path, and optionally search subfolders. The program lists the cache locations and total size before asking for confirmation. This manual option also removes generated transcript reports. The program removes an empty cache directory and leaves MKVs, sidecar subtitles, and other hidden files alone.
 
 ### What goes online
 

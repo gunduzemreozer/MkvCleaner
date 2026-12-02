@@ -117,7 +117,8 @@ def select_external_subtitles(movie: Path, config: dict) -> list[ExternalSubtitl
     if config["detect_external_subtitles"]:
         candidates = sorted(
             (path for path in movie.parent.iterdir()
-             if path.suffix.lower() in SUBTITLE_SUFFIXES and path.is_file()),
+             if not path.name.startswith("._")
+             and path.suffix.lower() in SUBTITLE_SUFFIXES and path.is_file()),
             key=lambda path: path.name.casefold(),
         )
     for index, path in enumerate(candidates, 1):

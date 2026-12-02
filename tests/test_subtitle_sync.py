@@ -1,4 +1,5 @@
 import io
+import os
 import random
 import tempfile
 import unittest
@@ -6,12 +7,15 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from subtitle_cache import CACHE_FOLDER, cache_files, remove_cache_files
 from subtitle_sync import (
     Cue,
     ReferenceEvidence,
     TranscriptSample,
     Window,
     align_timings,
+    clean_movie_subtitle_cache,
+    embedded_cache_paths,
     load_embedded_srt,
     read_srt,
     reference_audio_evidence,
@@ -72,6 +76,44 @@ class SubtitleTimingTests(EnglishUiTestCase):
 
 
 class SubtitleReferenceTests(EnglishUiTestCase):
+    def test_expired_cleanup_preserves_recent_entries_and_reports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / CACHE_FOLDER
+            cache.mkdir()
+            old = cache / ("a" * 64 + ".srt")
+            recent = cache / ("b" * 64 + ".srt")
+            report = cache / ("spoilers-whisper-audio-1-" + "c" * 64 + ".txt")
+            for path in (old, recent, report):
+                path.touch()
+            cutoff = recent.stat().st_mtime - 30
+            for path in (old, report):
+                os.utime(path, (cutoff - 60, cutoff - 60))
+            self.assertEqual(remove_cache_files(root, cache_files(root, older_than=cutoff)), 1)
+            self.assertFalse(old.exists())
+            self.assertTrue(recent.exists())
+            self.assertTrue(report.exists())
+
+    def test_remux_cleanup_removes_only_cache_entries_for_its_source(self):
+        self.enterContext(redirect_stdout(io.StringIO()))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            movie = root / "movie.mkv"
+            other = root / "other.mkv"
+            movie.touch()
+            other.touch()
+            cache = root / CACHE_FOLDER
+            cache.mkdir()
+            ours = embedded_cache_paths(movie, 4, "movie-uid")
+            theirs, _ = embedded_cache_paths(other, 4, "other-uid")
+            for path in (*ours, theirs):
+                path.touch()
+            clean_movie_subtitle_cache(movie, [{"type": "subtitles", "id": 4}], "movie-uid")
+            self.assertTrue(all(not path.exists() for path in ours))
+            self.assertTrue(theirs.exists())
+            clean_movie_subtitle_cache(other, [{"type": "subtitles", "id": 4}], "other-uid")
+            self.assertFalse(cache.exists())
+
     def test_dialogue_has_to_match_in_text_and_time(self):
         reference = [
             Cue(1000, 3800, "Bring the weather report back to the control room"),
