@@ -22,6 +22,10 @@ def clear_previous_questionnaire() -> None:
     _previous_questionnaire = None
 
 
+def has_previous_questionnaire() -> bool:
+    return _previous_questionnaire is not None
+
+
 def resume_previous_questionnaire() -> bool:
     """Resume a canceled menu workflow at its last question."""
     global _previous_questionnaire

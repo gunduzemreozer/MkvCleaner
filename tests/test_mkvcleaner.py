@@ -482,13 +482,15 @@ class ConfigAndCliTests(QuietTestCase):
 
             with (
                 patch("sys.argv", ["main.py"]),
-                patch("builtins.input", side_effect=answers),
+                patch("builtins.input", side_effect=answers) as prompt,
                 patch("main.identify", return_value=data),
                 patch("main.remux", side_effect=fake_remux) as run_remux,
                 patch("main.clean_movie_subtitle_cache"),
             ):
                 self.assertEqual(main.main(), 0)
             self.assertEqual(run_remux.call_count, 2)
+            menu_prompts = [call.args[0] for call in prompt.call_args_list if "Choose an option" in call.args[0]]
+            self.assertEqual(menu_prompts[-1], "Choose an option [0-8]: ")
 
     def test_combined_menu_passes_the_prepared_turkish_subtitle_to_remux(self):
         with tempfile.TemporaryDirectory() as directory:

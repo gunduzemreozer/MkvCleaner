@@ -36,6 +36,7 @@ from subtitles import ExternalSubtitle, prepared_turkish_subtitle, select_extern
 from questions import (
     BackAtFirstQuestion,
     clear_previous_questionnaire,
+    has_previous_questionnaire,
     resume_previous_questionnaire,
     run_questionnaire,
 )
@@ -329,10 +330,13 @@ def run_menu() -> int:
             ))
         )
         try:
-            choice = input(_("Choose an option [0-8, b=previous]: ")).strip().lower()
-            if choice in {"b", "back", "geri"}:
-                if not resume_previous_questionnaire():
-                    print(_("There is no previous operation to resume."))
+            can_resume = has_previous_questionnaire()
+            menu_prompt = _(
+                "Choose an option [0-8, b=previous]: " if can_resume else "Choose an option [0-8]: "
+            )
+            choice = input(menu_prompt).strip().lower()
+            if can_resume and choice in {"b", "back", "geri"}:
+                resume_previous_questionnaire()
                 continue
             if choice == "0":
                 clear_previous_questionnaire()
