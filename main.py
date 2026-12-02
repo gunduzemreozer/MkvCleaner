@@ -33,7 +33,12 @@ from movie_lookup import lookup_original_languages, select_movie, select_movie_f
 from subtitle_cache import CACHE_FOLDER, cache_files, remove_cache_files
 from subtitle_sync import clean_movie_subtitle_cache, main as subtitle_main
 from subtitles import ExternalSubtitle, prepared_turkish_subtitle, select_external_subtitles, yes_no
-from questions import BackAtFirstQuestion, run_questionnaire
+from questions import (
+    BackAtFirstQuestion,
+    clear_previous_questionnaire,
+    resume_previous_questionnaire,
+    run_questionnaire,
+)
 from ui import _, get_language, set_language
 
 BACK_TO_PATH = -1
@@ -324,21 +329,30 @@ def run_menu() -> int:
             ))
         )
         try:
-            choice = input(_("Choose an option [0-8]: ")).strip()
+            choice = input(_("Choose an option [0-8, b=previous]: ")).strip().lower()
+            if choice in {"b", "back", "geri"}:
+                if not resume_previous_questionnaire():
+                    print(_("There is no previous operation to resume."))
+                continue
             if choice == "0":
+                clear_previous_questionnaire()
                 return 0
             if choice == "6":
+                clear_previous_questionnaire()
                 print_command_guide()
                 continue
             if choice == "7":
+                clear_previous_questionnaire()
                 choose_interface_language()
                 continue
             if choice == "8":
+                clear_previous_questionnaire()
                 clean_cache_from_menu()
                 continue
             if choice not in {"1", "2", "3", "4", "5"}:
                 print(_("Choose a number from the menu."))
                 continue
+            clear_previous_questionnaire()
 
             while True:
                 value = input(_("Drag in the MKV or enter its path (Enter to go back, b=previous): ")).strip()
@@ -464,6 +478,8 @@ def main(
             return 0
 
         def interactive_operation() -> int:
+            nonlocal remux_cancelled_by_user
+            remux_cancelled_by_user = False
             config = load_config()
             audio_config = config["audio"]
             subtitle_config = config["subtitles"]
@@ -499,14 +515,22 @@ def main(
             print_operation_preview(tracks, selection, file_path.stat().st_size, output)
 
             if args.remux:
-                if remux(file_path, data, selection, output) is not None:
+                remux_result = remux(file_path, data, selection, output)
+                if remux_result is not None:
                     clean_movie_subtitle_cache(file_path, subtitle_tracks, container.get("segment_uid"))
+                else:
+                    remux_cancelled_by_user = True
             else:
                 print(_("\nPreview only. No files were created."))
             return 0
 
+        remux_cancelled_by_user = False
+
         try:
-            return run_questionnaire(interactive_operation)
+            return run_questionnaire(
+                interactive_operation,
+                remember_if=lambda _result: menu_lookup and remux_cancelled_by_user,
+            )
         except BackAtFirstQuestion:
             if menu_lookup:
                 return BACK_TO_PATH

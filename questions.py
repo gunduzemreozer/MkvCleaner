@@ -14,9 +14,29 @@ class BackAtFirstQuestion(Exception):
     pass
 
 
-def run_questionnaire(action):
+_previous_questionnaire = None
+
+
+def clear_previous_questionnaire() -> None:
+    global _previous_questionnaire
+    _previous_questionnaire = None
+
+
+def resume_previous_questionnaire() -> bool:
+    """Resume a canceled menu workflow at its last question."""
+    global _previous_questionnaire
+    if _previous_questionnaire is None:
+        return False
+    action, answers, remember_if = _previous_questionnaire
+    _previous_questionnaire = None
+    run_questionnaire(action, remember_if=remember_if, initial_answers=answers[:-1])
+    return True
+
+
+def run_questionnaire(action, *, remember_if=None, initial_answers=None):
     """Run action, replaying prior answers when the user goes back one question."""
-    answers: list[str] = []
+    global _previous_questionnaire
+    answers: list[str] = list(initial_answers or [])
     original_input = builtins.input
 
     while True:
@@ -48,7 +68,12 @@ def run_questionnaire(action):
 
         builtins.input = question_input
         try:
-            return action()
+            result = action()
+            if remember_if is not None and remember_if(result):
+                _previous_questionnaire = (action, answers.copy(), remember_if)
+            else:
+                _previous_questionnaire = None
+            return result
         except BackOneQuestion:
             continue
         finally:
