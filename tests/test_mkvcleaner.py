@@ -14,6 +14,7 @@ from unittest.mock import Mock, patch
 import main
 import movie_lookup
 import remux
+import ui
 from config import DEFAULT_CONFIG, load_config
 from languages import mkvmerge_language_codes, normalize_language, track_language
 from mkv import entered_path, identify
@@ -34,7 +35,8 @@ from selection import (
     select_tracks,
     subtitle_kind,
 )
-from subtitles import ExternalSubtitle, select_external_subtitles
+from subtitles import ExternalSubtitle, select_external_subtitles, yes_no
+from tests import EnglishUiTestCase
 
 
 def track(track_id, kind="audio", language="deu", codec="AC-3", **properties):
@@ -44,8 +46,9 @@ def track(track_id, kind="audio", language="deu", codec="AC-3", **properties):
     }
 
 
-class QuietTestCase(unittest.TestCase):
+class QuietTestCase(EnglishUiTestCase):
     def setUp(self):
+        super().setUp()
         self.stdout = io.StringIO()
         self.stderr = io.StringIO()
         self.enterContext(contextlib.redirect_stdout(self.stdout))
@@ -324,7 +327,7 @@ class ConfigAndCliTests(QuietTestCase):
             subtitle = movie.with_suffix(".tr.srt")
             movie.touch()
             subtitle.touch()
-            inputs = ["5", "1", f'"{movie}"', "2", str(movie), "4", str(movie), f'"{subtitle}"', "0"]
+            inputs = ["6", "1", f'"{movie}"', "2", str(movie), "5", str(movie), f'"{subtitle}"', "0"]
             with (
                 patch("sys.argv", ["main.py"]),
                 patch("builtins.input", side_effect=inputs),
@@ -336,8 +339,33 @@ class ConfigAndCliTests(QuietTestCase):
             self.assertEqual([call.args[0] for call in sync.call_args_list], [
                 ["--find-turkish", str(movie)], [str(movie), str(subtitle)],
             ])
-            self.assertIn("Komut kılavuzu", self.stdout.getvalue())
+            self.assertIn("Command guide", self.stdout.getvalue())
             self.assertIn("subtitle_search.py", self.stdout.getvalue())
+
+    def test_menu_persists_turkish_interface_without_changing_subtitle_policy(self):
+        self.assertEqual(ui.get_language(), "en")
+        with patch("builtins.input", side_effect=["7", "2", "0"]):
+            self.assertEqual(main.main([]), 0)
+        self.assertIn("Language / Dil (English)", self.stdout.getvalue())
+        self.assertIn("Arayüz dili kaydedildi.", self.stdout.getvalue())
+        self.assertIn("Language / Dil (Türkçe)", self.stdout.getvalue())
+        ui.read_language.cache_clear()
+        self.assertEqual(ui.get_language(), "tr")
+        self.assertEqual(load_config()["subtitles"]["preferred_languages"], ["tur"])
+        with patch("builtins.input", return_value="e"):
+            self.assertTrue(yes_no("?"))
+        with patch("main.identify", side_effect=RuntimeError(ui._("MKV analysis failed."))):
+            self.assertEqual(main.main(["--analyze-only", "movie.mkv"]), 1)
+        self.assertIn("Hata: MKV analizi başarısız oldu.", self.stderr.getvalue())
+
+    def test_confirmation_uses_the_same_keys_in_both_interface_languages(self):
+        for language, prompt in (("en", "Start remux?"), ("tr", "Remux başlatılsın mı?")):
+            with self.subTest(language=language):
+                ui.set_language(language)
+                for response, expected in (("y", True), ("e", True), ("n", False), ("h", False), ("", False)):
+                    with patch("builtins.input", return_value=response) as entered:
+                        self.assertIs(yes_no(ui._("Start remux?")), expected)
+                    entered.assert_called_once_with(f"{prompt} [y/N]: ")
 
     def test_menu_remux_reuses_preview_and_confirmation(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -354,6 +382,61 @@ class ConfigAndCliTests(QuietTestCase):
             lookup.assert_not_called()
             self.assertIn("Start remux? [y/N]: ", [call.args[0] for call in prompt.call_args_list])
             self.assertFalse(movie.with_suffix(".cleaned.mkv").exists())
+
+    def test_combined_menu_passes_the_prepared_turkish_subtitle_to_remux(self):
+        with tempfile.TemporaryDirectory() as directory:
+            movie = Path(directory, "Bir film.mkv")
+            movie.touch()
+            subtitle = movie.with_suffix(".tr.srt")
+            payload = "1\n00:00:00,000 --> 00:00:01,000\nTürkçe\n".encode()
+            data = {"tracks": [track(1, language="eng", flag_original=True)]}
+            subtitle_track = track(0, "subtitles", "und", "SRT")
+
+            def find_subtitle(arguments):
+                self.assertEqual(arguments, ["--find-turkish", "--output", str(subtitle), str(movie)])
+                subtitle.write_bytes(payload)
+                return 0
+
+            inputs = ["4", f'"{movie}"', "", "", "", "", "", "0"]
+            with (
+                patch("builtins.input", side_effect=inputs) as prompt,
+                patch("main.subtitle_main", side_effect=find_subtitle) as sync,
+                patch("main.identify", return_value=data),
+                patch("subtitles.identify", return_value={"tracks": [subtitle_track]}),
+                patch("main.remux") as run_remux,
+            ):
+                self.assertEqual(main.main([]), 0)
+            sync.assert_called_once()
+            expected = ExternalSubtitle(subtitle, subtitle_track, "tur", "Turkish", False, 0, len(payload), payload)
+            run_remux.assert_called_once_with(
+                movie, data, TrackSelection([1], [], [expected], 1, "ext1"), remux.output_path(movie),
+            )
+            self.assertNotIn("Add external subtitle? [y/N]: ", [call.args[0] for call in prompt.call_args_list])
+
+    def test_combined_menu_skips_remux_after_uncertain_timing(self):
+        with (
+            patch("builtins.input", side_effect=["4", "Movie.mkv", "0"]),
+            patch("main.subtitle_main", return_value=2) as sync,
+            patch("main.remux") as run_remux,
+        ):
+            self.assertEqual(main.main([]), 0)
+        sync.assert_called_once()
+        run_remux.assert_not_called()
+        self.assertIn("Remux was skipped", self.stdout.getvalue())
+
+    def test_combined_menu_asks_before_reusing_an_existing_subtitle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            movie = Path(directory, "Movie.mkv")
+            movie.with_suffix(".tr.srt").write_bytes(b"previous subtitle")
+            with (
+                patch("builtins.input", side_effect=["4", str(movie), "n", "0"]),
+                patch("main.subtitle_main") as sync,
+                patch("main.remux") as run_remux,
+            ):
+                self.assertEqual(main.main([]), 0)
+            sync.assert_not_called()
+            run_remux.assert_not_called()
+            self.assertIn("Combined operation cancelled.", self.stdout.getvalue())
 
     def test_cli_preview_and_explicit_remux(self):
         with tempfile.TemporaryDirectory() as directory:

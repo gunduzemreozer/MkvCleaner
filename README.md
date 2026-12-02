@@ -12,18 +12,26 @@ From the repository folder, open the menu:
 | --- | --- |
 | `python3 main.py` | `py main.py` |
 
-The interactive menu is in Turkish. Select a number, then paste the MKV path or drag the file into the terminal when prompted.
+The interface starts in English. Select **7 · Language / Dil** to switch to Turkish. MkvCleaner remembers the choice in the local, Git-ignored `.mkvcleaner-ui.json` file. Select a task number, then paste the MKV path or drag the file into the terminal when prompted.
 
 | Menu | Action |
 | --- | --- |
 | **1** | Inspect the video, audio, and subtitle tracks and their default flags. |
 | **2** | Find a Turkish subtitle, check its timing, and save a matching `.tr.srt`. |
 | **3** | Choose tracks and defaults, optionally add subtitles, and remux after confirmation. |
-| **4** | Check the timing of an existing Turkish SRT. Press Enter at the SRT prompt to use an embedded track. |
-| **5** | Show the command guide. |
+| **4** | Find and verify a Turkish subtitle, then carry it into the remux workflow. |
+| **5** | Check the timing of an existing Turkish SRT. Press Enter at the SRT prompt to use an embedded track. |
+| **6** | Show the command guide. |
+| **7** | Choose English or Turkish for the interface. |
 | **0** | Exit. |
 
-To add a Turkish subtitle to a movie, use **2 → 3 → 1**. Once option 2 reports `Saved Turkish SRT`, choose that file at the `Add external subtitle?` prompt in option 3. Use option 1 to inspect the new MKV.
+Use **4** to find a Turkish subtitle and remux the movie in one workflow. Choose the MKV once. A verified `.tr.srt` is added to the remux preview automatically. If that file already exists, the menu asks whether to reuse it as-is. If subtitle preparation fails or timing is uncertain, the workflow stops before remux. You still choose the retained tracks and confirm before writing the new MKV.
+
+To run the two steps separately, use **2**, then select the saved `.tr.srt` at the `Add external subtitle?` prompt in **3**. Use **1** to inspect the new MKV.
+
+The interface setting affects menus and application messages. The automatic subtitle finder searches for Turkish subtitles in either interface language.
+
+Confirmation prompts show `[y/N]` in both languages. Enter `y` to confirm, or press Enter to decline.
 
 ## Commands
 

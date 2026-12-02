@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from languages import normalize_language
+from ui import _
 
 _YEAR = re.compile(r"(?<!\d)(?:18[89]\d|19\d{2}|20\d{2})(?!\d)")
 _RELEASE_TAG = re.compile(
@@ -54,7 +55,7 @@ def wikimedia_request(endpoint: str, **params) -> dict:
     with urlopen(request, timeout=8) as response:
         result = json.load(response)
     if not isinstance(result, dict) or "error" in result:
-        raise ValueError("Wikimedia returned an invalid search response.")
+        raise ValueError(_("Wikimedia returned an invalid search response."))
     return result
 
 
@@ -128,7 +129,7 @@ def find_movies(title: str, year: int | None) -> list[MovieMatch]:
 
 def lookup_original_languages(movie: MovieMatch) -> tuple[str, ...]:
     if not movie.original_language_ids:
-        print("Wikidata has no original-language entry for this film.")
+        print(_("Wikidata has no original-language entry for this film."))
         return ()
     try:
         entities = wikimedia_request(
@@ -136,7 +137,7 @@ def lookup_original_languages(movie: MovieMatch) -> tuple[str, ...]:
             languages="en", props="claims|labels",
         ).get("entities", {})
     except (OSError, ValueError):
-        print("Could not read the original languages from Wikidata.")
+        print(_("Could not read the original languages from Wikidata."))
         return ()
 
     labels = []
@@ -152,14 +153,14 @@ def lookup_original_languages(movie: MovieMatch) -> tuple[str, ...]:
         labels.append(f"{label} ({code})" if code else label)
         if code:
             codes.append(code)
-    print("Original languages listed by Wikidata: " + ", ".join(labels))
+    print(_("Original languages listed by Wikidata: ") + ", ".join(labels))
     return tuple(dict.fromkeys(codes))
 
 
 def select_movie(stem: str) -> MovieMatch | None:
     title, year = filename_search_terms(stem)
-    print("Online title lookup sends the search title to Wikipedia and matching IDs to Wikidata.")
-    value = input(f"Search title [{title}] (or 'skip'): ").strip()
+    print(_("Online title lookup sends the search title to Wikipedia and matching IDs to Wikidata."))
+    value = input(_("Search title [{0}] (or 'skip'): ", title)).strip()
     if value.lower() == "skip":
         return None
     title = value or title
@@ -167,7 +168,7 @@ def select_movie(stem: str) -> MovieMatch | None:
         return None
 
     while True:
-        value = input(f"Release year [{year or 'any'}] (or 'any'): ").strip()
+        value = input(_("Release year [{0}] (or 'any'): ", year or 'any')).strip()
         if not value:
             break
         if value.lower() == "any":
@@ -176,15 +177,15 @@ def select_movie(stem: str) -> MovieMatch | None:
         if re.fullmatch(r"[0-9]{4}", value):
             year = int(value)
             break
-        print("Enter a four-digit year or 'any'.")
+        print(_("Enter a four-digit year or 'any'."))
 
     try:
         matches = find_movies(title, year)
     except (OSError, ValueError):
-        print("Could not reach Wikimedia or read the lookup response.")
+        print(_("Could not reach Wikimedia or read the lookup response."))
         return None
     if not matches:
-        print("No film matched the search title and year.")
+        print(_("No film matched the search title and year."))
         return None
 
     return choose_movie(matches)
@@ -192,19 +193,19 @@ def select_movie(stem: str) -> MovieMatch | None:
 
 def choose_movie(matches: list[MovieMatch]) -> MovieMatch | None:
     for index, match in enumerate(matches, 1):
-        print(f"[{index}] {match.title} ({match.year or 'year unknown'})"
+        print(f"[{index}] {match.title} ({match.year or _('year unknown')})"
               f" - {match.description} - https://www.wikidata.org/wiki/{match.entity_id}")
     choices = {str(index): match for index, match in enumerate(matches, 1)}
     while True:
-        value = input("Choose a film number (Enter to skip online results): ").strip()
+        value = input(_("Choose a film number (Enter to skip online results): ")).strip()
         if not value:
             return None
         if value in choices:
             return choices[value]
-        print("Choose a listed film number or press Enter.")
+        print(_("Choose a listed film number or press Enter."))
 
 
 def select_movie_filename(movie: MovieMatch | None) -> str:
     if movie is None:
-        return input("Output file name (Enter to keep the default): ").strip()
-    return input(f"Output file name [{movie.filename}]: ").strip() or movie.filename
+        return input(_("Output file name (Enter to keep the default): ")).strip()
+    return input(_("Output file name [{0}]: ", movie.filename)).strip() or movie.filename

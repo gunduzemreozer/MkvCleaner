@@ -22,8 +22,12 @@ from subtitle_sync import (
 )
 
 
-class SubtitleTimingTests(unittest.TestCase):
+from tests import EnglishUiTestCase
+
+
+class SubtitleTimingTests(EnglishUiTestCase):
     def setUp(self):
+        super().setUp()
         rng = random.Random(57)
         position = 10_000
         self.reference = []
@@ -67,7 +71,7 @@ class SubtitleTimingTests(unittest.TestCase):
         self.assertIsNone(align_timings(self.reference, scrambled, self.windows))
 
 
-class SubtitleReferenceTests(unittest.TestCase):
+class SubtitleReferenceTests(EnglishUiTestCase):
     def test_dialogue_has_to_match_in_text_and_time(self):
         reference = [
             Cue(1000, 3800, "Bring the weather report back to the control room"),

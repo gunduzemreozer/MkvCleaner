@@ -22,6 +22,7 @@ from languages import track_language
 from mkv import identify
 from selection import audio_rank, special_audio, subtitle_kind
 from subtitle_search import OpenSubtitles, SubtitleCandidate, download_text, file_search_parameters, imdb_number
+from ui import _
 
 # 100 ms bins are finer than the tolerance used to classify a timing correction.
 BIN_MS = 100
@@ -83,7 +84,7 @@ def read_srt(path: Path, encoding: str = "utf-8-sig") -> list[Cue]:
     try:
         text = path.read_text(encoding=encoding)
     except (LookupError, UnicodeDecodeError):
-        raise ValueError("Could not decode SRT. Specify its encoding, for example --encoding cp1254.") from None
+        raise ValueError(_("Could not decode SRT. Specify its encoding, for example --encoding cp1254.")) from None
 
     return parse_srt(text)
 
@@ -103,7 +104,7 @@ def parse_srt(text: str) -> list[Cue]:
                     cues.append(Cue(start_ms, end_ms, payload))
                 break
     if not cues:
-        raise ValueError("SRT contains no readable timed cues.")
+        raise ValueError(_("SRT contains no readable timed cues."))
     return sorted(cues, key=lambda cue: cue.start)
 
 
@@ -222,7 +223,7 @@ def verify_reference_audio(
     inconclusive = []
     conflicts = 0
     for number, window in enumerate(windows, 1):
-        print(f"Checking audio sample {number}/{len(windows)}...", flush=True)
+        print(_("Checking audio sample {0}/{1}...", number, len(windows)), flush=True)
         evidence = check(window)
         if evidence == ReferenceEvidence.MATCH:
             passed.append(window)
@@ -237,7 +238,7 @@ def verify_reference_audio(
             other = retry_window(reference, window, used)
             if other is None:
                 continue
-            print("Checking another audio sample near an inconclusive one...", flush=True)
+            print(_("Checking another audio sample near an inconclusive one..."), flush=True)
             used.append(other)
             evidence = check(other, retry=True)
             if evidence == ReferenceEvidence.MATCH:
@@ -248,9 +249,9 @@ def verify_reference_audio(
             if enough_windows(windows, passed):
                 break
 
-    print(f"English reference verified in {len(passed)}/{len(windows)} sampled regions.")
+    print(_("English reference verified in {0}/{1} sampled regions.", len(passed), len(windows)))
     if conflicts:
-        print(f"English timing conflicts in {conflicts} sample(s) with matching dialogue.")
+        print(_("English timing conflicts in {0} sample(s) with matching dialogue.", conflicts))
     return not conflicts and enough_windows(windows, passed)
 
 
@@ -336,7 +337,7 @@ def align_timings(reference: list[Cue], candidate: list[Cue], windows: list[Wind
 def tool(name: str) -> str:
     executable = shutil.which(name)
     if executable is None:
-        raise RuntimeError(f"Required tool was not found: {name}")
+        raise RuntimeError(_("Required tool was not found: {0}", name))
     return executable
 
 
@@ -344,14 +345,15 @@ def run_quiet(command: list[str], label: str, timeout: int | None = None) -> Non
     # Suppress transcript text and tool diagnostics that can include dialogue.
     result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
     if result.returncode:
-        raise RuntimeError(f"{label} failed with exit code {result.returncode}.")
+        raise RuntimeError(_("{0} failed with exit code {1}.", label, result.returncode))
 
 
 def extract_embedded_srt(mkvextract: str, movie: Path, track_id: int, output: Path, language: str) -> None:
     start = time.monotonic()
     interactive = sys.stdout.isatty()
     command = [mkvextract, "--gui-mode", str(movie), "tracks", f"{track_id}:{output}"]
-    print(f"Extracting the embedded {language} SRT...   0% | Elapsed: 0.0 min",
+    language = _(language)
+    print(_("Extracting the embedded {0} SRT...   0% | Elapsed: 0.0 min", language),
           end="" if interactive else "\n", flush=True)
     with subprocess.Popen(
         command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -365,8 +367,10 @@ def extract_embedded_srt(mkvextract: str, movie: Path, track_id: int, output: Pa
                     progress = int(match[1])
                     elapsed = (time.monotonic() - start) / 60
                     print(
-                        f"{'\r' if interactive else ''}Extracting the embedded {language} SRT... "
-                        f"{progress:3d}% | Elapsed: {elapsed:.1f} min",
+                        _(
+                            "{0}Extracting the embedded {1} SRT... {2:3d}% | Elapsed: {3:.1f} min",
+                            '\r' if interactive else '', language, progress, elapsed,
+                        ),
                         end="" if interactive else "\n", flush=True,
                     )
             return_code = process.wait()
@@ -377,9 +381,9 @@ def extract_embedded_srt(mkvextract: str, movie: Path, track_id: int, output: Pa
             if interactive:
                 print()
     if return_code == 1:
-        print(f"Warning: MKVToolNix reported a warning while extracting the {language} SRT.", flush=True)
+        print(_("Warning: MKVToolNix reported a warning while extracting the {0} SRT.", language), flush=True)
     elif return_code != 0:
-        raise RuntimeError(f"{language} SRT extraction failed with exit code {return_code}.")
+        raise RuntimeError(_("{0} SRT extraction failed with exit code {1}.", language, return_code))
 
 
 def track_cache_identity(movie: Path, track_id: int | str) -> str:
@@ -408,7 +412,7 @@ def load_embedded_srt(
             cues = read_srt(source_srt)
         except (OSError, ValueError):
             continue
-        print(f"Using the cached {language} SRT.", flush=True)
+        print(_("Using the cached {0} SRT.", _(language)), flush=True)
         if source_srt == cached:
             return cues
         break
@@ -417,7 +421,7 @@ def load_embedded_srt(
         extract_embedded_srt(mkvextract, movie, track_id, source_srt, language)
         cues = read_srt(source_srt)
     if legacy_identity != track_cache_identity(movie, track_id):
-        raise ValueError(f"The MKV changed while its {language} subtitle was being extracted.")
+        raise ValueError(_("The MKV changed while its {0} subtitle was being extracted.", _(language)))
 
     try:
         cache.mkdir(parents=True, exist_ok=True)
@@ -426,9 +430,9 @@ def load_embedded_srt(
             shutil.copyfile(source_srt, pending)
             os.replace(pending, cached)
     except OSError:
-        print(f"Could not save the {language} SRT cache in the movie folder.")
+        print(_("Could not save the {0} SRT cache in the movie folder.", _(language)))
     else:
-        print(f"Saved the {language} SRT for future checks in {cache.name}.", flush=True)
+        print(_("Saved the {0} SRT for future checks in {1}.", _(language), cache.name), flush=True)
     return cues
 
 
@@ -505,7 +509,7 @@ def transcribe_window(
             for segment in data["transcription"] if segment["offsets"]["to"] > segment["offsets"]["from"]
         ]
     except (OSError, ValueError, KeyError, TypeError):
-        raise RuntimeError("Whisper did not produce readable timestamped output.") from None
+        raise RuntimeError(_("Whisper did not produce readable timestamped output.")) from None
 
 
 def is_srt_track(track: dict) -> bool:
@@ -533,9 +537,9 @@ def select_reference_tracks(
         and (reference_id is None or reference_id == track["id"])
     ]
     if not eligible_audio:
-        raise ValueError("No enabled English dialogue track matched the selection in the MKV.")
+        raise ValueError(_("No enabled English dialogue track matched the selection in the MKV."))
     if not references and (reference_id is not None or not allow_online_reference):
-        raise ValueError("No enabled full English SRT matched the selection in the MKV.")
+        raise ValueError(_("No enabled full English SRT matched the selection in the MKV."))
 
     audio_index, track = max(eligible_audio, key=lambda pair: audio_rank(pair[1]))
     return audio_index, track["id"], references[0]["id"] if references else None
@@ -552,7 +556,7 @@ def select_turkish_track(tracks: list[dict]) -> int:
             continue
         candidates.append((kind == "Normal/full", bool(props.get("default_track")), track["id"]))
     if not candidates:
-        raise ValueError("No enabled, non-forced Turkish SRT in the MKV. Supply an external Turkish SRT path.")
+        raise ValueError(_("No enabled, non-forced Turkish SRT in the MKV. Supply an external Turkish SRT path."))
     return max(candidates, key=lambda candidate: candidate[:2])[2]
 
 
@@ -560,11 +564,11 @@ def find_subtitles(
     client: OpenSubtitles, movie: Path, imdb_id: str | None, *, needs_reference: bool,
 ) -> tuple[list[SubtitleCandidate], list[SubtitleCandidate]]:
     search = file_search_parameters(movie, imdb_id)
-    print("Searching OpenSubtitles for Turkish SRTs using the film identity and a file fingerprint.", flush=True)
+    print(_("Searching OpenSubtitles for Turkish SRTs using the film identity and a file fingerprint."), flush=True)
     candidates = client.search(**search, language="tr")
     references = []
     if candidates and needs_reference:
-        print("No embedded full English SRT. Searching OpenSubtitles for an English reference.", flush=True)
+        print(_("No embedded full English SRT. Searching OpenSubtitles for an English reference."), flush=True)
         references = client.search(**search, language="en")[:2]
     return candidates, references
 
@@ -575,29 +579,29 @@ def verify_online_reference(
 ) -> tuple[str, list[Cue], list[Window]] | None:
     client.login()
     for number, candidate in enumerate(candidates, 1):
-        print(f"Checking English candidate {number}/{len(candidates)}: {candidate.release or candidate.file_id}",
+        print(_("Checking English candidate {0}/{1}: {2}", number, len(candidates), candidate.release or candidate.file_id),
               flush=True)
         payload, remaining = client.download(candidate)
         if remaining == 0:
-            print("No OpenSubtitles downloads remain for a Turkish candidate.")
+            print(_("No OpenSubtitles downloads remain for a Turkish candidate."))
             return None
         try:
             reference = parse_srt(download_text(payload))
             if max(cue.end for cue in reference) > duration_ms + 15_000:
-                raise ValueError("English subtitles extend well past the movie.")
+                raise ValueError(_("English subtitles extend well past the movie."))
             windows = sample_windows(reference)
             if not enough_windows(windows, windows):
-                raise ValueError("Too few dialogue windows across the movie.")
+                raise ValueError(_("Too few dialogue windows across the movie."))
         except ValueError as error:
-            print(f"  Skipped: {error}")
+            print(_("  Skipped: {0}", error))
         else:
             if samples is not None:
                 samples.clear()
             if verify_reference_audio(reference, windows, transcribe, samples):
-                print(f"Verified English reference from OpenSubtitles: {candidate.file_id}")
+                print(_("Verified English reference from OpenSubtitles: {0}", candidate.file_id))
                 return f"opensubtitles-file-{candidate.file_id}", reference, windows
         if remaining == 1:
-            print("One download remains. Keeping it available for a Turkish subtitle.")
+            print(_("One download remains. Keeping it available for a Turkish subtitle."))
             break
     return None
 
@@ -612,7 +616,7 @@ def shifted_srt(cues: list[Cue], alignment: Alignment) -> str:
         interval = f"{movie_timestamp(start)} --> {movie_timestamp(end)}".replace(".", ",")
         blocks.append(f"{len(blocks) + 1}\n{interval}\n{cue.text}\n")
     if not blocks:
-        raise ValueError("The timing correction left no readable subtitle cues.")
+        raise ValueError(_("The timing correction left no readable subtitle cues."))
     return "\n".join(blocks)
 
 
@@ -622,32 +626,32 @@ def save_best_subtitle(
     *, try_all: bool = False,
 ) -> int:
     if os.path.lexists(output):
-        raise FileExistsError(f"Subtitle output already exists: {output}")
+        raise FileExistsError(_("Subtitle output already exists: {0}", output))
     ranked = []
     for number, candidate in enumerate(candidates, 1):
         release = candidate.release or f"OpenSubtitles file {candidate.file_id}"
-        print(f"Checking Turkish candidate {number}/{len(candidates)}: {release}", flush=True)
+        print(_("Checking Turkish candidate {0}/{1}: {2}", number, len(candidates), release), flush=True)
         payload, remaining = client.download(candidate)
         try:
             text = download_text(payload)
             cues = parse_srt(text)
             if max(cue.end for cue in cues) > duration_ms * 1.12 + 60_000:
-                raise ValueError("The subtitle extends well past the movie.")
+                raise ValueError(_("The subtitle extends well past the movie."))
             alignment = align_timings(reference, cues, windows)
         except ValueError as error:
-            print(f"  Skipped: {error}")
+            print(_("  Skipped: {0}", error))
         else:
             if alignment is None:
-                print("  No consistent timing match.")
+                print(_("  No consistent timing match."))
             else:
-                print(f"  Timing matches in {alignment.supported}/{alignment.total} windows.")
+                print(_("  Timing matches in {0}/{1} windows.", alignment.supported, alignment.total))
                 ranked.append((alignment, candidate, text, cues))
                 ranked.sort(key=lambda item: (
                     item[0].supported, item[0].score, item[1].exact_hash,
                     item[1].community_rating, item[1].downloads,
                 ), reverse=True)
         if remaining == 0:
-            print("OpenSubtitles reports no remaining downloads for now.")
+            print(_("OpenSubtitles reports no remaining downloads for now."))
             break
         if not try_all and number >= INITIAL_TURKISH_CANDIDATES and ranked and number < len(candidates):
             best = ranked[0][0]
@@ -656,20 +660,20 @@ def save_best_subtitle(
                      and best.score - runner_up.score < 0.04)
             if (best.supported * 10 >= best.total * 9 and best.scale == 1.0
                     and abs(best.delay_ms) <= 300 and not close):
-                print(f"Strong timing match after {number} candidates. Stopping the search.")
+                print(_("Strong timing match after {0} candidates. Stopping the search.", number))
                 break
 
     if not ranked:
-        print("Result: Uncertain (no downloaded Turkish candidate passed the timing check).")
+        print(_("Result: Uncertain (no downloaded Turkish candidate passed the timing check)."))
         return 2
 
     alignment, candidate, text, cues = ranked[0]
-    print(f"Selected: {candidate.release or candidate.file_id}")
+    print(_("Selected: {0}", candidate.release or candidate.file_id))
     if alignment.scale != 1 or abs(alignment.delay_ms) > 300:
         text = shifted_srt(cues, alignment)
-        print(f"Applied time scale {alignment.scale:.6f} and delay {alignment.delay_ms:+d} ms.")
+        print(_("Applied time scale {0:.6f} and delay {1:+d} ms.", alignment.scale, alignment.delay_ms))
     else:
-        print(f"Kept the original timing (estimated difference {alignment.delay_ms:+d} ms).")
+        print(_("Kept the original timing (estimated difference {0:+d} ms).", alignment.delay_ms))
 
     with output.open("x", encoding="utf-8", newline="\n") as subtitle:
         try:
@@ -679,7 +683,7 @@ def save_best_subtitle(
             subtitle.close()
             output.unlink(missing_ok=True)
             raise
-    print(f"Saved Turkish SRT: {output}")
+    print(_("Saved Turkish SRT: {0}", output))
     return 0
 
 
@@ -693,28 +697,28 @@ def check_subtitle(args: argparse.Namespace) -> int:
         client = OpenSubtitles()
         output = args.output.expanduser().absolute() if args.output else movie.with_suffix(".tr.srt")
         if output.suffix.casefold() != ".srt":
-            raise ValueError("The subtitle output must have the .srt extension.")
+            raise ValueError(_("The subtitle output must have the .srt extension."))
         if not output.parent.is_dir():
-            raise FileNotFoundError(f"Subtitle output folder does not exist: {output.parent}")
+            raise FileNotFoundError(_("Subtitle output folder does not exist: {0}", output.parent))
         if os.path.lexists(output):
-            raise FileExistsError(f"Subtitle output already exists: {output}")
+            raise FileExistsError(_("Subtitle output already exists: {0}", output))
     elif args.subtitle is not None:
         source_srt = args.subtitle.expanduser().absolute()
         if source_srt.suffix.casefold() != ".srt":
-            raise ValueError("Choose a Turkish SRT file.")
+            raise ValueError(_("Choose a Turkish SRT file."))
         candidate = read_srt(source_srt, args.encoding)
     if not model.is_file():
-        raise FileNotFoundError("Whisper model not found. Supply a downloaded model with --model.")
+        raise FileNotFoundError(_("Whisper model not found. Supply a downloaded model with --model."))
     ffmpeg, whisper = tool("ffmpeg"), tool(args.whisper)
     info = identify(movie)
     container = info.get("container", {}).get("properties", {})
     duration = container.get("duration")
     segment_uid = container.get("segment_uid")
     if not isinstance(duration, int) or duration <= 0:
-        raise ValueError("Could not read the movie duration.")
+        raise ValueError(_("Could not read the movie duration."))
     duration_ms = duration // 1_000_000
     if candidate is not None and max(cue.end for cue in candidate) > duration_ms * 1.12 + 60_000:
-        print("Result: Uncertain (Turkish subtitle extends well past the movie).")
+        print(_("Result: Uncertain (Turkish subtitle extends well past the movie)."))
         return 2
 
     tracks = info.get("tracks", [])
@@ -727,24 +731,24 @@ def check_subtitle(args: argparse.Namespace) -> int:
             client, movie, args.imdb_id, needs_reference=reference_id is None,
         )
         if not candidates:
-            print("Result: No Turkish subtitle candidates selected or found.")
+            print(_("Result: No Turkish subtitle candidates selected or found."))
             return 2
         if reference_id is None and not english_candidates:
-            print("Result: No English SRT candidates found for the reference check.")
+            print(_("Result: No English SRT candidates found for the reference check."))
             return 2
-        print(f"Found {len(candidates)} Turkish candidate(s) to check.", flush=True)
-    print(f"Checking English audio ID {audio_id}.", flush=True)
+        print(_("Found {0} Turkish candidate(s) to check.", len(candidates)), flush=True)
+    print(_("Checking English audio ID {0}.", audio_id), flush=True)
     samples: list[TranscriptSample] | None = [] if args.save_transcripts else None
     if samples is not None:
-        print("Spoiler warning: the saved transcript report will contain movie dialogue.", flush=True)
+        print(_("Spoiler warning: the saved transcript report will contain movie dialogue."), flush=True)
     with tempfile.TemporaryDirectory(prefix="mkvcleaner-sync-") as work:
         directory = Path(work)
         mkvextract = tool("mkvextract") if turkish_id is not None or reference_id is not None else None
         if turkish_id is not None:
-            print(f"Checking embedded Turkish subtitle ID {turkish_id}.", flush=True)
+            print(_("Checking embedded Turkish subtitle ID {0}.", turkish_id), flush=True)
             candidate = load_embedded_srt(mkvextract, movie, turkish_id, directory, "Turkish", segment_uid)
             if max(cue.end for cue in candidate) > duration_ms * 1.12 + 60_000:
-                print("Result: Uncertain (Turkish subtitle extends well past the movie).")
+                print(_("Result: Uncertain (Turkish subtitle extends well past the movie)."))
                 return 2
         print(f"Whisper: {Path(whisper).name}, model: {model.name}", flush=True)
 
@@ -754,19 +758,19 @@ def check_subtitle(args: argparse.Namespace) -> int:
         if reference_id is None:
             downloaded = verify_online_reference(client, english_candidates, duration_ms, transcribe, samples)
             if downloaded is None:
-                print("Result: No verified English reference available for the Turkish subtitle check.")
+                print(_("Result: No verified English reference available for the Turkish subtitle check."))
                 return 2
             report_reference, reference, windows = downloaded
             verified = True
         else:
-            print(f"Checking full English subtitle ID {reference_id}.", flush=True)
+            print(_("Checking full English subtitle ID {0}.", reference_id), flush=True)
             reference = load_embedded_srt(mkvextract, movie, reference_id, directory, "English", segment_uid)
             if max(cue.end for cue in reference) > duration_ms + 15_000:
-                print("Result: Uncertain (English subtitles extend well past the movie).")
+                print(_("Result: Uncertain (English subtitles extend well past the movie)."))
                 return 2
             windows = sample_windows(reference)
             if not enough_windows(windows, windows):
-                print("Result: Uncertain (too few dialogue windows across the movie).")
+                print(_("Result: Uncertain (too few dialogue windows across the movie)."))
                 return 2
             report_reference = reference_id
             verified = verify_reference_audio(reference, windows, transcribe, samples)
@@ -775,13 +779,13 @@ def check_subtitle(args: argparse.Namespace) -> int:
         try:
             report = save_transcript_report(movie, audio_id, report_reference, whisper, model, reference, samples)
         except OSError:
-            print("Could not save the Whisper transcript report in the movie folder.")
+            print(_("Could not save the Whisper transcript report in the movie folder."))
         else:
-            print(f"Whisper transcript report (contains spoilers): {report}")
+            print(_("Whisper transcript report (contains spoilers): {0}", report))
 
     if client is not None:
         if not verified:
-            print("Result: Uncertain (English subtitle could not be verified against the film audio).")
+            print(_("Result: Uncertain (English subtitle could not be verified against the film audio)."))
             return 2
         if reference_id is not None:
             client.login()
@@ -791,58 +795,60 @@ def check_subtitle(args: argparse.Namespace) -> int:
     if not verified:
         if alignment is not None:
             print(
-                f"Provisional Turkish timing versus English SRT: {alignment.verdict}"
-                f" ({alignment.supported}/{alignment.total} windows)."
+                _(
+                    "Provisional Turkish timing versus English SRT: {0} ({1}/{2} windows).",
+                    _(alignment.verdict), alignment.supported, alignment.total,
+                )
             )
         else:
-            print("Provisional Turkish timing: no consistent match with the English SRT.")
-        print("Result: Uncertain (English subtitle could not be verified against the film audio).")
+            print(_("Provisional Turkish timing: no consistent match with the English SRT."))
+        print(_("Result: Uncertain (English subtitle could not be verified against the film audio)."))
         return 2
 
     if alignment is None:
-        print("Result: Uncertain (no consistent Turkish timing match across the movie).")
+        print(_("Result: Uncertain (no consistent Turkish timing match across the movie)."))
         return 2
 
-    print(f"Turkish timing supported in {alignment.supported}/{alignment.total} sample windows.")
-    print(f"Result: {alignment.verdict}")
+    print(_("Turkish timing supported in {0}/{1} sample windows.", alignment.supported, alignment.total))
+    print(_("Result: {0}", _(alignment.verdict)))
     if alignment.verdict != "Timing aligned":
-        print(f"Suggested delay: {alignment.delay_ms:+d} ms (positive is later)")
+        print(_("Suggested delay: {0:+d} ms (positive is later)", alignment.delay_ms))
         if alignment.scale != 1:
-            print(f"Time scale: {alignment.scale:.6f}; apply scale before delay.")
+            print(_("Time scale: {0:.6f}; apply scale before delay.", alignment.scale))
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Check or find a Turkish SRT without showing film dialogue.")
+    parser = argparse.ArgumentParser(description=_("Check or find a Turkish SRT without showing film dialogue."))
     parser.add_argument("movie", type=Path)
-    parser.add_argument("subtitle", type=Path, nargs="?", help="External Turkish SRT path (defaults to an embedded Turkish SRT)")
-    parser.add_argument("--find-turkish", action="store_true", help="Search OpenSubtitles and save the best timed Turkish SRT")
+    parser.add_argument("subtitle", type=Path, nargs="?", help=_("External Turkish SRT path (defaults to an embedded Turkish SRT)"))
+    parser.add_argument("--find-turkish", action="store_true", help=_("Search OpenSubtitles and save the best timed Turkish SRT"))
     parser.add_argument("--try-all", action="store_true",
-                        help="Try all eligible Turkish results on the first page, within the download quota")
-    parser.add_argument("--imdb-id", help="Use an IMDb ID instead of looking up the film (--find-turkish)")
-    parser.add_argument("--output", type=Path, help="Save the selected SRT here instead of next to the MKV (--find-turkish)")
+                        help=_("Try all eligible Turkish results on the first page, within the download quota"))
+    parser.add_argument("--imdb-id", help=_("Use an IMDb ID instead of looking up the film (--find-turkish)"))
+    parser.add_argument("--output", type=Path, help=_("Save the selected SRT here instead of next to the MKV (--find-turkish)"))
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL,
-                        help="Path to an English or multilingual whisper.cpp model")
-    parser.add_argument("--whisper", default="whisper-cli", help="Name or path of the whisper.cpp CLI")
-    parser.add_argument("--encoding", default="utf-8-sig", help="Encoding of an external Turkish SRT")
-    parser.add_argument("--audio-id", type=int, help="English audio track ID from MkvCleaner analysis")
-    parser.add_argument("--reference-id", type=int, help="English full SRT track ID from MkvCleaner analysis")
+                        help=_("Path to an English or multilingual whisper.cpp model"))
+    parser.add_argument("--whisper", default="whisper-cli", help=_("Name or path of the whisper.cpp CLI"))
+    parser.add_argument("--encoding", default="utf-8-sig", help=_("Encoding of an external Turkish SRT"))
+    parser.add_argument("--audio-id", type=int, help=_("English audio track ID from MkvCleaner analysis"))
+    parser.add_argument("--reference-id", type=int, help=_("English full SRT track ID from MkvCleaner analysis"))
     parser.add_argument("--save-transcripts", action="store_true",
-                        help="Save sampled audio and SRT dialogue as text (contains spoilers)")
+                        help=_("Save sampled audio and SRT dialogue as text (contains spoilers)"))
     args = parser.parse_args(argv)
     if args.find_turkish and args.subtitle is not None:
-        parser.error("A Turkish SRT path cannot be combined with --find-turkish.")
+        parser.error(_("A Turkish SRT path cannot be combined with --find-turkish."))
     if (args.imdb_id or args.output or args.try_all) and not args.find_turkish:
-        parser.error("--imdb-id, --output and --try-all require --find-turkish.")
+        parser.error(_("--imdb-id, --output and --try-all require --find-turkish."))
     try:
         if args.imdb_id:
             args.imdb_id = imdb_number(args.imdb_id)
         return check_subtitle(args)
     except (OSError, RuntimeError, ValueError, EOFError, subprocess.TimeoutExpired) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        print(_("Error: {0}", error), file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        print("Subtitle check cancelled.", file=sys.stderr)
+        print(_("Subtitle check cancelled."), file=sys.stderr)
         return 130
 
 

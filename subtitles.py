@@ -4,6 +4,7 @@ from pathlib import Path
 
 from languages import filename_language, normalize_language
 from mkv import entered_path, identify
+from ui import _
 
 TEXT_SUFFIXES = {".srt", ".ass", ".ssa", ".vtt", ".webvtt"}
 SUBTITLE_SUFFIXES = TEXT_SUFFIXES | {".sup", ".pgs"}
@@ -31,12 +32,12 @@ class ExternalSubtitle:
 
 def yes_no(prompt: str) -> bool:
     while True:
-        value = input(prompt).strip().lower()
-        if value in {"", "n", "no"}:
+        value = input(f"{prompt} [y/N]: ").strip().lower()
+        if value in {"", "n", "no", "h", "hayır", "hayir"}:
             return False
-        if value in {"y", "yes"}:
+        if value in {"y", "yes", "e", "evet"}:
             return True
-        print("Please enter y or n.")
+        print(_("Please enter y or n."))
 
 
 def suggested_language(path: Path, movie: Path) -> str | None:
@@ -72,28 +73,44 @@ def read_subtitle_text(path: Path) -> bytes:
     except UnicodeDecodeError:
         pass
 
-    print("UTF-8 could not be confirmed. Check the decoded text before accepting it.")
+    print(_("UTF-8 could not be confirmed. Check the decoded text before accepting it."))
     while True:
-        encoding = input("Subtitle encoding [cp1254] (or cancel): ").strip() or "cp1254"
+        encoding = input(_("Subtitle encoding [cp1254] (or cancel): ")).strip() or "cp1254"
         if encoding.lower() == "cancel":
-            raise ValueError("Subtitle selection cancelled.")
+            raise ValueError(_("Subtitle selection cancelled."))
         try:
             text = data.decode(encoding)
             if "\x00" in text:
-                raise ValueError("Decoded subtitle contains NUL characters.")
+                raise ValueError(_("Decoded subtitle contains NUL characters."))
         except (LookupError, ValueError) as error:
-            print(f"Cannot decode subtitle: {error}")
+            print(_("Cannot decode subtitle: {0}", error))
             continue
-        print("Decoded text sample:")
+        print(_("Decoded text sample:"))
         non_ascii_lines = [line for line in text.splitlines() if not line.isascii()]
         print("\n".join((non_ascii_lines or text.splitlines())[:4])[:400])
-        if yes_no("Use this encoding? [y/N]: "):
+        if yes_no(_("Use this encoding?")):
             return text.encode("utf-8")
+
+
+def read_external_subtitle(path: Path) -> tuple[dict, bytes | None]:
+    if path.suffix.lower() not in SUBTITLE_SUFFIXES or not path.is_file():
+        raise ValueError(_("Choose an existing SRT, ASS, SSA, SUP/PGS or WebVTT file."))
+    utf8 = read_subtitle_text(path) if path.suffix.lower() in TEXT_SUFFIXES else None
+    tracks = identify(path).get("tracks", [])
+    if len(tracks) != 1 or tracks[0]["type"] != "subtitles":
+        raise ValueError(_("The file must contain one supported subtitle track."))
+    return tracks[0], utf8
+
+
+def prepared_turkish_subtitle(path: Path) -> ExternalSubtitle:
+    track, utf8 = read_external_subtitle(path)
+    size = len(utf8) if utf8 is not None else path.stat().st_size
+    return ExternalSubtitle(path, track, "tur", LANGUAGE_NAMES["tur"], False, 0, size, utf8)
 
 
 def select_external_subtitles(movie: Path, config: dict) -> list[ExternalSubtitle]:
     selected = []
-    if not config["ask_to_add_external_subtitles"] or not yes_no("Add external subtitle? [y/N]: "):
+    if not config["ask_to_add_external_subtitles"] or not yes_no(_("Add external subtitle?")):
         return selected
 
     candidates = []
@@ -107,49 +124,43 @@ def select_external_subtitles(movie: Path, config: dict) -> list[ExternalSubtitl
         print(f"[{index}] {path.name}")
 
     while True:
-        value = input("Subtitle number or path (Enter to finish): ").strip()
+        value = input(_("Subtitle number or path (Enter to finish): ")).strip()
         if not value:
             return selected
         try:
             if value.isascii() and value.isdecimal():
                 number = int(value)
                 if not 1 <= number <= len(candidates):
-                    raise ValueError("Choose a listed subtitle number.")
+                    raise ValueError(_("Choose a listed subtitle number."))
                 path = candidates[number - 1]
             else:
                 path = entered_path(value, movie.parent)
-            if path.suffix.lower() not in SUBTITLE_SUFFIXES or not path.is_file():
-                raise ValueError("Choose an existing SRT, ASS, SSA, SUP/PGS or WebVTT file.")
             path = path.absolute()
-            utf8 = read_subtitle_text(path) if path.suffix.lower() in TEXT_SUFFIXES else None
-            data = identify(path)
-            tracks = data.get("tracks", [])
-            if len(tracks) != 1 or tracks[0]["type"] != "subtitles":
-                raise ValueError("The file must contain one supported subtitle track.")
+            track, utf8 = read_external_subtitle(path)
         except (OSError, RuntimeError, ValueError) as error:
-            print(f"Cannot add subtitle: {error}")
+            print(_("Cannot add subtitle: {0}", error))
             continue
 
         suggested = suggested_language(path, movie) or config["external_subtitle_default_language"]
         while True:
-            value = input(f"Subtitle language [{suggested}]: ").strip()
+            value = input(_("Subtitle language [{0}]: ", suggested)).strip()
             language = normalize_language(value) if value else suggested
             if language:
                 break
-            print("Enter a language code such as tur, en or de-DE.")
+            print(_("Enter a language code such as tur, en or de-DE."))
         default_name = LANGUAGE_NAMES.get(language, language)
-        name = input(f"Track name [{default_name}]: ").strip() or default_name
-        forced = yes_no("Forced subtitle? [y/N]: ")
+        name = input(_("Track name [{0}]: ", default_name)).strip() or default_name
+        forced = yes_no(_("Forced subtitle?"))
         while True:
             try:
-                delay = int(input("Subtitle delay in milliseconds [0]: ").strip() or "0")
+                delay = int(input(_("Subtitle delay in milliseconds [0]: ")).strip() or "0")
                 break
             except ValueError:
-                print("Enter a whole number of milliseconds.")
+                print(_("Enter a whole number of milliseconds."))
         selected.append(ExternalSubtitle(
-            path, tracks[0], language, name, forced, delay,
+            path, track, language, name, forced, delay,
             len(utf8) if utf8 is not None else path.stat().st_size,
             utf8,
         ))
-        if not yes_no("Add another external subtitle? [y/N]: "):
+        if not yes_no(_("Add another external subtitle?")):
             return selected

@@ -5,6 +5,7 @@ from pathlib import Path
 from languages import normalize_language, track_language
 from mkv import format_size, nonnegative_int
 from subtitles import ExternalSubtitle
+from ui import _
 
 
 @dataclass
@@ -99,25 +100,25 @@ def select_original_language(
 
     suggested = flagged
     if flagged and online_languages and flagged not in online_languages:
-        print(f"Original audio flag ({flagged}) and Wikidata ({', '.join(online_languages)}) disagree.")
+        print(_("Original audio flag ({0}) and Wikidata ({1}) disagree.", flagged, ', '.join(online_languages)))
         suggested = None
     elif flagged:
-        print(f"Original audio language indicated by track metadata: {flagged}")
+        print(_("Original audio language indicated by track metadata: {0}", flagged))
     elif len(matches) == 1:
         suggested = next(iter(matches))
-        print(f"Wikidata original language matching the audio tracks: {suggested}")
+        print(_("Wikidata original language matching the audio tracks: {0}", suggested))
     elif len(matches) > 1:
-        print("Multiple Wikidata original languages have audio tracks: " + ", ".join(sorted(matches)))
+        print(_("Multiple Wikidata original languages have audio tracks: ") + ", ".join(sorted(matches)))
     elif online_languages:
-        print("No playable audio track matches the original languages listed by Wikidata.")
+        print(_("No playable audio track matches the original languages listed by Wikidata."))
 
     if suggested:
-        prompt = f"Original language [{suggested}]: "
+        prompt = _("Original language [{0}]: ", suggested)
     else:
-        print("Choose the original language for the track recommendations.")
+        print(_("Choose the original language for the track recommendations."))
         if available:
-            print("Available audio languages: " + ", ".join(sorted(available)))
-        prompt = "Original language code (Enter to leave unknown): "
+            print(_("Available audio languages: ") + ", ".join(sorted(available)))
+        prompt = _("Original language code (Enter to leave unknown): ")
     while True:
         value = input(prompt).strip()
         if not value:
@@ -125,7 +126,7 @@ def select_original_language(
         language = normalize_language(value)
         if language:
             return language
-        print("Enter a language code such as tur, en or de-DE.")
+        print(_("Enter a language code such as tur, en or de-DE."))
 
 
 def recommend_tracks(tracks: list[dict], original: str | None, config: dict) -> list[int]:
@@ -161,27 +162,27 @@ def select_tracks(
 ) -> list[int]:
     if not tracks:
         if not allow_empty:
-            raise ValueError("At least one audio track is required.")
+            raise ValueError(_("At least one audio track is required."))
         return []
 
     valid_ids = {track["id"] for track in tracks}
 
-    print(f"\n{track_type.upper()} TRACK SELECTION")
+    print(_("\n{0} TRACK SELECTION", _(track_type.upper())))
     print("=" * 60)
-    print("Available IDs:", ", ".join(map(str, sorted(valid_ids))))
-    print("Enter track IDs to KEEP, separated by commas, or 'all'.")
+    print(_("Available IDs:"), ", ".join(map(str, sorted(valid_ids))))
+    print(_("Enter track IDs to KEEP, separated by commas, or 'all'."))
     if allow_empty:
-        print("Type 'none' to remove all tracks.")
+        print(_("Type 'none' to remove all tracks."))
 
     suggestion = ""
     if suggested_ids or (suggested_ids is not None and allow_empty):
         suggestion = ", ".join(map(str, suggested_ids)) or "none"
         removed = ", ".join(map(str, sorted(valid_ids - set(suggested_ids)))) or "none"
-        print(f"Suggested to remove: {removed}")
+        print(_("Suggested to remove: {0}", removed))
     elif suggested_ids == []:
-        print("No audio tracks match the language policy. Select at least one.")
+        print(_("No audio tracks match the language policy. Select at least one."))
 
-    prompt = f"Keep [{suggestion}]: " if suggestion else "Keep: "
+    prompt = _("Keep [{0}]: ", suggestion) if suggestion else _("Keep: ")
     while True:
         value = input(prompt).strip().lower()
         if not value and suggestion:
@@ -194,12 +195,12 @@ def select_tracks(
         try:
             selected = {int(item.strip()) for item in value.split(",")}
         except ValueError:
-            print("Invalid input. Example: 11,12")
+            print(_("Invalid input. Example: 11,12"))
             continue
 
         invalid_ids = selected - valid_ids
         if invalid_ids:
-            print(f"Invalid track IDs: {sorted(invalid_ids)}")
+            print(_("Invalid track IDs: {0}", sorted(invalid_ids)))
             continue
         return sorted(selected)
 
@@ -226,13 +227,13 @@ def select_default_audio(
     suggested = recommend_default_audio(
         retained, original if language == "original" else language, config["prefer_best_quality"],
     )
-    print("\nDEFAULT AUDIO TRACK")
+    print(_("\nDEFAULT AUDIO TRACK"))
     for track in retained:
         print(describe_track(track))
     if suggested is None:
-        print("No default audio recommendation. Select a retained audio track ID.")
+        print(_("No default audio recommendation. Select a retained audio track ID."))
 
-    prompt = f"Default audio ID [{suggested}]: " if suggested is not None else "Default audio ID: "
+    prompt = _("Default audio ID [{0}]: ", suggested) if suggested is not None else _("Default audio ID: ")
     while True:
         value = input(prompt).strip()
         if not value and suggested is not None:
@@ -243,7 +244,7 @@ def select_default_audio(
                 return track_id
         except ValueError:
             pass
-        print("Please select a retained audio track ID.")
+        print(_("Please select a retained audio track ID."))
 
 
 def subtitle_kind(track: dict) -> str:
@@ -288,7 +289,7 @@ def select_default_subtitle(
 
     suggested = recommend_default_subtitle(retained, external, language)
     valid = {str(track["id"]) for track in retained}
-    print("\nDEFAULT SUBTITLE TRACK")
+    print(_("\nDEFAULT SUBTITLE TRACK"))
     for track in retained:
         print(describe_track(track))
     for index, sub in enumerate(external):
@@ -296,14 +297,14 @@ def select_default_subtitle(
         valid.add(label)
         print(f"[{label}] {sub.language} - {sub.name} - {sub.path.name}")
     while True:
-        value = input(f"Default subtitle ID [{suggested or 'none'}] (or 'none'): ").strip().lower()
+        value = input(_("Default subtitle ID [{0}] (or 'none'): ", suggested or 'none')).strip().lower()
         if not value:
             return suggested
         if value == "none":
             return None
         if value in valid:
             return value
-        print("Please select a retained or external subtitle ID, or 'none'.")
+        print(_("Please select a retained or external subtitle ID, or 'none'."))
 
 
 def describe_track(track: dict) -> str:
@@ -329,7 +330,7 @@ def estimate_sizes(file_size: int, removed: list[dict], external_size: int) -> t
 def print_operation_preview(
     tracks: list[dict], selection: TrackSelection, file_size: int, output: Path,
 ) -> None:
-    print("\nOPERATION PREVIEW")
+    print(_("\nOPERATION PREVIEW"))
     print("=" * 60)
     removed = []
     for track_type, label, ids in (
@@ -342,19 +343,21 @@ def print_operation_preview(
                 group = retained if track["id"] in ids else excluded
                 group.append(track)
         for action, group in (("Retained", retained), ("Removed", excluded)):
-            print(f"{action} {label} tracks ({len(group)}):")
+            print(_("{0} {1} tracks ({2}):", _(action), _(label), len(group)))
             for track in group:
                 print(f"  {describe_track(track)}")
         removed.extend(excluded)
 
-    print(f"Added external subtitles ({len(selection.external)}):")
+    print(_("Added external subtitles ({0}):", len(selection.external)))
     for index, sub in enumerate(selection.external):
-        print(f"  [{sub.label(index)}] {sub.path} - {sub.language} - {sub.name}"
-              f" - forced: {'yes' if sub.forced else 'no'} - delay: {sub.delay} ms"
-              f" - {format_size(sub.size)}")
+        print(_(
+            "  [{0}] {1} - {2} - {3} - forced: {4} - delay: {5} ms - {6}",
+            sub.label(index), sub.path, sub.language, sub.name, _("yes" if sub.forced else "no"), sub.delay,
+            format_size(sub.size),
+        ))
 
     estimated, saving, unknown = estimate_sizes(file_size, removed, sum(sub.size for sub in selection.external))
-    print(f"\nOriginal file size      : {format_size(file_size)}")
+    print(_("\nOriginal file size      : {0}", format_size(file_size)))
     percentage = f"{saving / file_size:.2%}" if file_size else "N/A"
     signed_saving = f"{'-' if saving < 0 else ''}{format_size(abs(saving))}"
     for label, value in (
@@ -363,15 +366,15 @@ def print_operation_preview(
         ("Saving percentage", percentage),
     ):
         if unknown:
-            value = f"Unknown ({value} using known metadata only)"
-        print(f"{label:<23}: {value}")
-    print("Estimates use track metadata and may differ from the final file size.")
+            value = _("Unknown ({0} using known metadata only)", value)
+        print(f"{_(label):<23}: {value}")
+    print(_("Estimates use track metadata and may differ from the final file size."))
     if unknown:
-        print(f"Unknown sizes          : {unknown} removed track(s); their savings are unknown.")
-    print(f"Default audio track    : {selection.default_audio}")
-    print(f"Default subtitle track : {selection.default_subtitle or 'None'}")
-    print(f"Video tracks           : {sum(track['type'] == 'video' for track in tracks)} retained")
-    print("Video encoding         : None")
-    print("Chapters               : Preserved")
-    print("Attachments            : Preserved")
-    print(f"Output file path       : {output}")
+        print(_("Unknown sizes          : {0} removed track(s); their savings are unknown.", unknown))
+    print(_("Default audio track    : {0}", selection.default_audio))
+    print(_("Default subtitle track : {0}", selection.default_subtitle or _("None")))
+    print(_("Video tracks           : {0} retained", sum(track['type'] == 'video' for track in tracks)))
+    print(_("Video encoding         : None"))
+    print(_("Chapters               : Preserved"))
+    print(_("Attachments            : Preserved"))
+    print(_("Output file path       : {0}", output))

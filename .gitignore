@@ -6,6 +6,7 @@ Thumbs.db
 *.mkv
 *.srt
 .mkvcleaner-subtitle-cache/
+.mkvcleaner-ui.json
 *.log
 .env
 .env.*

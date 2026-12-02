@@ -17,6 +17,7 @@ from subtitle_search import OpenSubtitles, SubtitleCandidate, download_text, imd
 from subtitle_sync import (
     Alignment, Cue, check_subtitle, main as sync_main, movie_timestamp, read_srt, sample_windows, save_best_subtitle,
 )
+from tests import EnglishUiTestCase
 
 
 def subtitle_payload(cues: list[Cue], shift: int = 0) -> bytes:
@@ -27,7 +28,7 @@ def subtitle_payload(cues: list[Cue], shift: int = 0) -> bytes:
     return "\n".join(blocks).encode("utf-8")
 
 
-class OpenSubtitlesTests(unittest.TestCase):
+class OpenSubtitlesTests(EnglishUiTestCase):
     def make_client(self) -> OpenSubtitles:
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         key_file = directory / ".env.local"
@@ -226,8 +227,9 @@ class OpenSubtitlesTests(unittest.TestCase):
         self.assertEqual((candidates[0].rating, candidates[0].votes), (8.5, 4))
 
 
-class SubtitleFinderTests(unittest.TestCase):
+class SubtitleFinderTests(EnglishUiTestCase):
     def setUp(self):
+        super().setUp()
         self.enterContext(redirect_stdout(io.StringIO()))
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.output = self.folder / "Oppenheimer.tr.srt"

@@ -4,17 +4,18 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from ui import _
 
 
 def identify(file_path: Path) -> dict:
     executable = shutil.which("mkvmerge")
 
     if executable is None:
-        raise RuntimeError("mkvmerge was not found in PATH.")
+        raise RuntimeError(_("mkvmerge was not found in PATH."))
 
     file_path = file_path.absolute()
     if not file_path.is_file():
-        raise FileNotFoundError(f"File not found: {file_path}")
+        raise FileNotFoundError(_("File not found: {0}", file_path))
 
     result = subprocess.run(
         [executable, "-J", str(file_path)],
@@ -25,7 +26,7 @@ def identify(file_path: Path) -> dict:
 
     if result.returncode not in (0, 1):
         raise RuntimeError(
-            result.stderr or result.stdout or "MKV analysis failed."
+            result.stderr or result.stdout or _("MKV analysis failed.")
         )
 
     data = json.loads(result.stdout)
@@ -35,9 +36,9 @@ def identify(file_path: Path) -> dict:
 
     container = data.get("container", {})
     if container.get("supported") is False or container.get("recognized") is False:
-        raise RuntimeError(f"Unsupported file format: {file_path}")
+        raise RuntimeError(_("Unsupported file format: {0}", file_path))
     for warning in data.get("warnings", []):
-        print(f"Identification warning: {warning}")
+        print(_("Identification warning: {0}", warning))
 
     return data
 

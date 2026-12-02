@@ -19,6 +19,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from movie_lookup import choose_movie, filename_search_terms, find_movies
+from ui import _
 
 API_HOST = "api.opensubtitles.com"
 USER_AGENT = "MkvCleaner v0.4"
@@ -32,7 +33,7 @@ class SameHostRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         old, new = urlsplit(req.full_url), urlsplit(newurl)
         if new.scheme != "https" or new.netloc != old.netloc:
-            raise RuntimeError("OpenSubtitles redirected to an unexpected host.")
+            raise RuntimeError(_("OpenSubtitles redirected to an unexpected host."))
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -42,20 +43,20 @@ def read_api_key(path: Path) -> str:
     except FileNotFoundError:
         contents = ""
     except (OSError, UnicodeError):
-        raise RuntimeError("Could not read the project's .env.local file.") from None
+        raise RuntimeError(_("Could not read the project's .env.local file.")) from None
 
     matches = []
     for line in contents.splitlines():
         if match := re.fullmatch(rf"\s*(?:export\s+)?{KEY_NAME}\s*=\s*(.*?)\s*", line):
             found = re.fullmatch(r"""(?:"([^"]*)"|'([^']*)'|([^\s#]+))(?:\s+#.*)?""", match[1])
             if not found:
-                raise ValueError(f"Invalid {KEY_NAME} entry in .env.local.")
+                raise ValueError(_("Invalid {0} entry in .env.local.", KEY_NAME))
             matches.append(next(value for value in found.groups() if value is not None))
     if len(matches) > 1:
-        raise ValueError(f"{KEY_NAME} appears more than once in .env.local.")
+        raise ValueError(_("{0} appears more than once in .env.local.", KEY_NAME))
     key = matches[0] if matches else os.environ.get(KEY_NAME, "").strip()
     if not re.fullmatch(r"[!-~]+", key):
-        raise RuntimeError(f"Set {KEY_NAME} in the project's .env.local file before searching.")
+        raise RuntimeError(_("Set {0} in the project's .env.local file before searching.", KEY_NAME))
     return key
 
 
@@ -105,7 +106,7 @@ def moviehash(path: Path) -> str | None:
         source.seek(-chunk_size, os.SEEK_END)
         last = source.read(chunk_size)
     if len(first) != chunk_size or len(last) != chunk_size:
-        raise OSError("The movie size changed while calculating its OpenSubtitles fingerprint.")
+        raise OSError(_("The movie size changed while calculating its OpenSubtitles fingerprint."))
     total = size + sum(value for (value,) in struct.iter_unpack("<Q", first + last))
     return f"{total & ((1 << 64) - 1):016x}"
 
@@ -114,7 +115,7 @@ def imdb_number(value: str) -> str:
     match = re.fullmatch(r"(?:tt)?0*([1-9][0-9]*)", value.strip().lower())
     if match:
         return match[1]
-    raise ValueError("Enter an IMDb film ID such as tt15398776.")
+    raise ValueError(_("Enter an IMDb film ID such as tt15398776."))
 
 
 def release_type(name: str) -> str | None:
@@ -134,21 +135,21 @@ def download_text(payload: bytes) -> str:
                     if not item.is_dir() and item.filename.casefold().endswith(".srt")
                 ]
                 if len(entries) != 1 or entries[0].file_size > MAX_SUBTITLE_SIZE:
-                    raise ValueError("The archive does not contain one usable SRT.")
+                    raise ValueError(_("The archive does not contain one usable SRT."))
                 with archive.open(entries[0]) as subtitle:
                     payload = subtitle.read(MAX_SUBTITLE_SIZE + 1)
         if len(payload) > MAX_SUBTITLE_SIZE:
-            raise ValueError("The downloaded subtitle is too large.")
+            raise ValueError(_("The downloaded subtitle is too large."))
         if payload.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
             return payload.decode("utf-32")
         if payload.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
             return payload.decode("utf-16")
         text = payload.decode("utf-8-sig")
         if "\x00" in text:
-            raise ValueError("The downloaded file does not appear to be text.")
+            raise ValueError(_("The downloaded file does not appear to be text."))
         return text
     except (UnicodeError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
-        raise ValueError("The downloaded subtitle is not a readable UTF-8 or Unicode BOM SRT.") from error
+        raise ValueError(_("The downloaded subtitle is not a readable UTF-8 or Unicode BOM SRT.")) from error
 
 
 class OpenSubtitles:
@@ -175,7 +176,7 @@ class OpenSubtitles:
         for attempt in range(2):
             wait = self.next_request_at - time.monotonic()
             if wait > MAX_RETRY_WAIT:
-                raise RuntimeError(f"OpenSubtitles is rate limited. Try again in about {wait:.0f} seconds.")
+                raise RuntimeError(_("OpenSubtitles is rate limited. Try again in about {0:.0f} seconds.", wait))
             if wait > 0:
                 time.sleep(wait)
             try:
@@ -188,7 +189,7 @@ class OpenSubtitles:
                         self.next_request_at = time.monotonic() + retry_delay(response.headers, 1)
                     payload = response.read(MAX_SUBTITLE_SIZE + 1)
                     if len(payload) > MAX_SUBTITLE_SIZE:
-                        raise ValueError("API response exceeded the size limit.")
+                        raise ValueError(_("API response exceeded the size limit."))
                     result = json.loads(payload)
             except HTTPError as error:
                 with error:
@@ -197,28 +198,34 @@ class OpenSubtitles:
                         if body is None and attempt == 0 and delay <= MAX_RETRY_WAIT:
                             self.next_request_at = time.monotonic() + delay
                             continue
-                        raise RuntimeError(f"OpenSubtitles is rate limited (HTTP 429). Try again in about {delay:.0f} seconds.") from None
+                        raise RuntimeError(_(
+                                               "OpenSubtitles is rate limited (HTTP 429). Try again in about {0:.0f} seconds.",
+                                               delay,
+                                           )) from None
                     if error.code in (401, 403):
-                        raise RuntimeError(f"OpenSubtitles rejected {endpoint} (HTTP {error.code}). Check the API key and consumer settings.") from None
+                        raise RuntimeError(_(
+                                               "OpenSubtitles rejected {0} (HTTP {1}). Check the API key and consumer settings.",
+                                               endpoint, error.code,
+                                           )) from None
                     if error.code == 406:
-                        raise RuntimeError(f"OpenSubtitles limited {endpoint} (HTTP 406). Check the download allowance.") from None
-                    raise RuntimeError(f"OpenSubtitles {endpoint} failed (HTTP {error.code}).") from None
+                        raise RuntimeError(_("OpenSubtitles limited {0} (HTTP 406). Check the download allowance.", endpoint)) from None
+                    raise RuntimeError(_("OpenSubtitles {0} failed (HTTP {1}).", endpoint, error.code)) from None
             except (URLError, TimeoutError, ValueError):
-                raise RuntimeError(f"Could not read the OpenSubtitles {endpoint} response.") from None
+                raise RuntimeError(_("Could not read the OpenSubtitles {0} response.", endpoint)) from None
             if not isinstance(result, dict):
-                raise RuntimeError("OpenSubtitles returned an unexpected response.")
+                raise RuntimeError(_("OpenSubtitles returned an unexpected response."))
             return result
 
     def login(self) -> None:
         username = os.environ.get("OPENSUBTITLES_USERNAME")
         password = os.environ.get("OPENSUBTITLES_PASSWORD")
         if bool(username) != bool(password):
-            raise RuntimeError("Set both OpenSubtitles login variables, or leave both unset.")
+            raise RuntimeError(_("Set both OpenSubtitles login variables, or leave both unset."))
         if username and password:
             info = self.request("login", body={"username": username, "password": password})
             token = info.get("token")
             if not isinstance(token, str) or not token:
-                raise RuntimeError("OpenSubtitles login did not return an access token.")
+                raise RuntimeError(_("OpenSubtitles login did not return an access token."))
             self.token = token
             if info.get("base_url") == "vip-api.opensubtitles.com":
                 self.host = "vip-api.opensubtitles.com"
@@ -227,7 +234,7 @@ class OpenSubtitles:
                title: str | None = None, year: int | None = None,
                local_release: str = "", language: str = "tr") -> list[SubtitleCandidate]:
         if language not in {"tr", "en"}:
-            raise ValueError("Choose tr for Turkish or en for English.")
+            raise ValueError(_("Choose tr for Turkish or en for English."))
         params = {"languages": language, "type": "movie", "foreign_parts_only": "exclude",
                   "ai_translated": "exclude"}
         if fingerprint:
@@ -239,7 +246,7 @@ class OpenSubtitles:
             if year:
                 params["year"] = year
         else:
-            raise ValueError("Choose a film title or IMDb ID for subtitle search.")
+            raise ValueError(_("Choose a film title or IMDb ID for subtitle search."))
 
         candidates = {}
         for row in self.request("subtitles", params=params).get("data", []):
@@ -278,32 +285,32 @@ class OpenSubtitles:
         result = self.request("download", body={"file_id": candidate.file_id, "sub_format": "srt"})
         link = result.get("link")
         if not isinstance(link, str) or urlsplit(link).scheme != "https" or not urlsplit(link).hostname:
-            raise RuntimeError("OpenSubtitles did not return a usable HTTPS download link.")
+            raise RuntimeError(_("OpenSubtitles did not return a usable HTTPS download link."))
         try:
             with urlopen(Request(link, headers={"User-Agent": USER_AGENT}), timeout=20) as response:
                 payload = response.read(MAX_SUBTITLE_SIZE + 1)
         except (URLError, TimeoutError):
-            raise RuntimeError("Could not fetch the subtitle file from OpenSubtitles.") from None
+            raise RuntimeError(_("Could not fetch the subtitle file from OpenSubtitles.")) from None
         remaining = result.get("remaining")
         return payload, remaining if type(remaining) is int else None
 
 
 def file_search_parameters(movie: Path, imdb_id: str | None = None) -> dict:
     if not movie.is_file():
-        raise ValueError(f"MKV file not found: {movie}")
+        raise ValueError(_("MKV file not found: {0}", movie))
 
     if imdb_id:
         return {"fingerprint": moviehash(movie), "imdb_id": imdb_id, "local_release": movie.name}
 
     title, year = filename_search_terms(movie.stem)
     if not title:
-        raise ValueError("Could not read a film title from the file name.")
+        raise ValueError(_("Could not read a film title from the file name."))
     label = f"{title} ({year})" if year else title
-    print(f"Looking up {label} on Wikipedia and Wikidata...", flush=True)
+    print(_("Looking up {0} on Wikipedia and Wikidata...", label), flush=True)
     try:
         matches = find_movies(title, year)
     except (OSError, ValueError):
-        print("Wikimedia lookup failed. Searching OpenSubtitles by title and year.")
+        print(_("Wikimedia lookup failed. Searching OpenSubtitles by title and year."))
         matches = []
 
     match = None
@@ -313,15 +320,15 @@ def file_search_parameters(movie: Path, imdb_id: str | None = None) -> dict:
             match = matches[0]
         else:
             if not sys.stdin.isatty():
-                raise ValueError("Film identity is uncertain. Run in a terminal to choose a match.")
+                raise ValueError(_("Film identity is uncertain. Run in a terminal to choose a match."))
             match = choose_movie(matches)
             if match is None:
-                raise ValueError("Search cancelled before choosing a film.")
+                raise ValueError(_("Search cancelled before choosing a film."))
 
     if match and match.imdb_id:
-        print(f"Film: {match.title} ({match.year or 'year unknown'}) | IMDb: {match.imdb_id}")
+        print(f"Film: {match.title} ({match.year or _('year unknown')}) | IMDb: {match.imdb_id}")
     else:
-        print("No IMDb ID confirmed. Results will be based on title and file fingerprint.")
+        print(_("No IMDb ID confirmed. Results will be based on title and file fingerprint."))
     return {
         "fingerprint": moviehash(movie),
         "imdb_id": match.imdb_id if match else None,
@@ -332,13 +339,13 @@ def file_search_parameters(movie: Path, imdb_id: str | None = None) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="List OpenSubtitles results for an MKV file or IMDb film ID.")
-    parser.add_argument("source", help="Path to an MKV file, or an IMDb film ID such as tt15398776")
-    parser.add_argument("--language", choices=("tr", "en"), action="append", help="Default: search both tr and en")
-    parser.add_argument("--limit", type=int, default=3, help="Maximum results printed per language (default: 3)")
+    parser = argparse.ArgumentParser(description=_("List OpenSubtitles results for an MKV file or IMDb film ID."))
+    parser.add_argument("source", help=_("Path to an MKV file, or an IMDb film ID such as tt15398776"))
+    parser.add_argument("--language", choices=("tr", "en"), action="append", help=_("Default: search both tr and en"))
+    parser.add_argument("--limit", type=int, default=3, help=_("Maximum results printed per language (default: 3)"))
     args = parser.parse_args()
     if args.limit < 0:
-        parser.error("--limit cannot be negative.")
+        parser.error(_("--limit cannot be negative."))
     try:
         movie = Path(args.source)
         if movie.suffix.lower() == ".mkv":
@@ -348,20 +355,23 @@ def main() -> int:
         client = OpenSubtitles()
         for language in dict.fromkeys(args.language or ("tr", "en")):
             candidates = client.search(**search, language=language)
-            print(f"{language}: {len(candidates)} matching results on the first page.")
+            print(_("{0}: {1} matching results on the first page.", language, len(candidates)))
             for candidate in candidates[:args.limit]:
-                description = candidate.release or "(release name unavailable)"
-                hash_label = " | File fingerprint match" if candidate.exact_hash else ""
-                rating_label = f" | {candidate.rating:g}/10 ({candidate.votes} votes)" if candidate.rating and candidate.votes else ""
-                print(f"  {candidate.file_id} | {description} | {candidate.downloads} downloads{rating_label}{hash_label}")
+                description = candidate.release or _("(release name unavailable)")
+                hash_label = _(" | File fingerprint match") if candidate.exact_hash else ""
+                rating_label = _(" | {0:g}/10 ({1} votes)", candidate.rating, candidate.votes) if candidate.rating and candidate.votes else ""
+                print(_(
+                    "  {0} | {1} | {2} downloads{3}{4}",
+                    candidate.file_id, description, candidate.downloads, rating_label, hash_label,
+                ))
             if client.rate_remaining is not None and client.rate_limit is not None:
-                print(f"  API requests remaining in the current window: {client.rate_remaining}/{client.rate_limit}")
+                print(_("  API requests remaining in the current window: {0}/{1}", client.rate_remaining, client.rate_limit))
         return 0
     except EOFError:
-        print("Error: Search cancelled before choosing a film.", file=sys.stderr)
+        print(_("Error: Search cancelled before choosing a film."), file=sys.stderr)
         return 1
     except (OSError, RuntimeError, ValueError) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        print(_("Error: {0}", error), file=sys.stderr)
         return 1
 
 
