@@ -18,7 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from movie_lookup import choose_movie, filename_search_terms, find_movies
+from movie_lookup import MovieMatch, choose_movie, filename_search_terms, find_movies
 from ui import _
 
 API_HOST = "api.opensubtitles.com"
@@ -233,8 +233,8 @@ class OpenSubtitles:
     def search(self, *, fingerprint: str | None, imdb_id: str | None,
                title: str | None = None, year: int | None = None,
                local_release: str = "", language: str = "tr") -> list[SubtitleCandidate]:
-        if language not in {"tr", "en"}:
-            raise ValueError(_("Choose tr for Turkish or en for English."))
+        if not re.fullmatch(r"[a-z]{2}", language):
+            raise ValueError(_("OpenSubtitles language must be an ISO 639-1 code."))
         params = {"languages": language, "type": "movie", "foreign_parts_only": "exclude",
                   "ai_translated": "exclude"}
         if fingerprint:
@@ -295,13 +295,9 @@ class OpenSubtitles:
         return payload, remaining if type(remaining) is int else None
 
 
-def file_search_parameters(movie: Path, imdb_id: str | None = None) -> dict:
+def resolve_movie_identity(movie: Path) -> tuple[str, int | None, MovieMatch | None]:
     if not movie.is_file():
         raise ValueError(_("MKV file not found: {0}", movie))
-
-    if imdb_id:
-        return {"fingerprint": moviehash(movie), "imdb_id": imdb_id, "local_release": movie.name}
-
     title, year = filename_search_terms(movie.stem)
     if not title:
         raise ValueError(_("Could not read a film title from the file name."))
@@ -324,6 +320,19 @@ def file_search_parameters(movie: Path, imdb_id: str | None = None) -> dict:
             match = choose_movie(matches)
             if match is None:
                 raise ValueError(_("Search cancelled before choosing a film."))
+
+    return title, year, match
+
+
+def file_search_parameters(
+    movie: Path, imdb_id: str | None = None,
+    *, identity: tuple[str, int | None, MovieMatch | None] | None = None,
+) -> dict:
+    if not movie.is_file():
+        raise ValueError(_("MKV file not found: {0}", movie))
+    if imdb_id:
+        return {"fingerprint": moviehash(movie), "imdb_id": imdb_id, "local_release": movie.name}
+    title, year, match = identity if identity is not None else resolve_movie_identity(movie)
 
     if match and match.imdb_id:
         print(f"Film: {match.title} ({match.year or _('year unknown')}) | IMDb: {match.imdb_id}")

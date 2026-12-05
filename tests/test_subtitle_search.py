@@ -308,7 +308,8 @@ class SubtitleFinderTests(EnglishUiTestCase):
         model.touch()
         args = argparse.Namespace(
             movie=source, model=model, find_turkish=True, output=self.output, imdb_id="15398776",
-            whisper="whisper-cli", audio_id=None, reference_id=None, save_transcripts=False, try_all=False,
+            whisper="whisper-cli", audio_id=None, reference_id=None, original_language="eng",
+            save_transcripts=False, try_all=False,
         )
         data = {"container": {"properties": {"duration": self.duration * 1_000_000}}}
         with (
@@ -319,10 +320,88 @@ class SubtitleFinderTests(EnglishUiTestCase):
             patch("subtitle_sync.find_subtitles", return_value=([self.candidate], [])),
             patch("subtitle_sync.load_embedded_srt", return_value=self.reference),
             patch("subtitle_sync.verify_reference_audio", return_value=False),
+            patch("subtitle_sync.find_online_references", return_value=[]),
+            patch("builtins.input", return_value=""),
         ):
             self.assertEqual(check_subtitle(args), 2)
         self.client.download.assert_not_called()
         self.assertFalse(self.output.exists())
+
+    def test_failed_embedded_reference_falls_back_to_original_language_online_reference(self):
+        source = self.folder / "Example.2020.mkv"
+        source.write_bytes(b"mock MKV")
+        model = self.folder / "ggml-base.bin"
+        model.touch()
+        russian = [Cue(cue.start, cue.end, "Это достаточно длинная строка для проверки субтитров")
+                   for cue in self.reference]
+        online_candidate = SubtitleCandidate(22, "Example.2020.BluRay", False, False, 9)
+        args = argparse.Namespace(
+            movie=source, model=model, find_turkish=True, output=self.output, imdb_id="tt1234567",
+            whisper="whisper-cli", audio_id=None, reference_id=3, original_language="rus",
+            save_transcripts=False, try_all=False,
+        )
+        data = {
+            "container": {"properties": {"duration": self.duration * 1_000_000}},
+            "tracks": [{"type": "audio", "id": 8, "properties": {"language": "rus"}}],
+        }
+        with (
+            patch("subtitle_sync.OpenSubtitles", return_value=self.client),
+            patch("subtitle_sync.tool", side_effect=lambda name: name),
+            patch("subtitle_sync.identify", return_value=data),
+            patch("subtitle_sync.select_reference_tracks", return_value=(0, 8, 3)),
+            patch("subtitle_sync.find_subtitles", return_value=([self.candidate], [])),
+            patch("subtitle_sync.file_search_parameters", return_value={"imdb_id": "tt1234567"}),
+            patch("subtitle_sync.load_embedded_srt", return_value=self.reference),
+            patch("subtitle_sync.verify_reference_audio", return_value=False),
+            patch("subtitle_sync.find_online_references", return_value=[online_candidate]) as search,
+            patch("subtitle_sync.verify_online_reference",
+                  return_value=("opensubtitles-file-22", russian, self.windows, True)) as verify,
+            patch("subtitle_sync.save_best_subtitle", return_value=0) as save,
+        ):
+            self.assertEqual(check_subtitle(args), 0)
+        search.assert_called_once_with(self.client, {"imdb_id": "tt1234567"}, "rus")
+        self.assertEqual(verify.call_args.kwargs["language"], "rus")
+        save.assert_called_once_with(self.client, [self.candidate], self.output, russian, self.windows,
+                                     self.duration, try_all=False)
+
+    def test_failed_full_srt_tries_embedded_sdh_before_online_search(self):
+        source = self.folder / "Example.2020.mkv"
+        source.write_bytes(b"mock MKV")
+        model = self.folder / "ggml-base.en-q5_1.bin"
+        model.touch()
+        args = argparse.Namespace(
+            movie=source, model=model, find_turkish=True, output=self.output, imdb_id="tt1234567",
+            whisper="whisper-cli", audio_id=None, reference_id=None, original_language="eng",
+            save_transcripts=False, try_all=False,
+        )
+        data = {
+            "container": {"properties": {"duration": self.duration * 1_000_000}},
+            "tracks": [
+                {"type": "audio", "id": 8, "properties": {"language": "eng"}},
+                {"type": "subtitles", "id": 21, "codec": "SubRip/SRT",
+                 "properties": {"language": "eng", "track_name": "full"}},
+                {"type": "subtitles", "id": 22, "codec": "SubRip/SRT",
+                 "properties": {"language": "eng", "flag_hearing_impaired": True}},
+            ],
+        }
+        with (
+            patch("subtitle_sync.OpenSubtitles", return_value=self.client),
+            patch("subtitle_sync.tool", side_effect=lambda name: name),
+            patch("subtitle_sync.identify", return_value=data),
+            patch("subtitle_sync.select_reference_tracks", return_value=(0, 8, 21)),
+            patch("subtitle_sync.find_subtitles", return_value=([self.candidate], [])),
+            patch("subtitle_sync.file_search_parameters", return_value={"imdb_id": "tt1234567"}),
+            patch("subtitle_sync.load_embedded_srt", side_effect=[self.reference, self.cues]) as extract,
+            patch("subtitle_sync.verify_reference_audio", side_effect=[False, True]) as verify,
+            patch("subtitle_sync.find_online_references") as online,
+            patch("subtitle_sync.save_best_subtitle", return_value=0) as save,
+        ):
+            self.assertEqual(check_subtitle(args), 0)
+        self.assertEqual([call.args[2] for call in extract.call_args_list], [21, 22])
+        self.assertEqual([call.args[0] for call in verify.call_args_list], [self.reference, self.cues])
+        online.assert_not_called()
+        save.assert_called_once_with(self.client, [self.candidate], self.output, self.cues, self.windows,
+                                     self.duration, try_all=False)
 
     def test_find_turkish_resolves_downloads_and_saves_from_mkv_path_alone(self):
         source = self.folder / "Oppenheimer.2023.UHD.BDREMUX.mkv"
@@ -341,7 +420,8 @@ class SubtitleFinderTests(EnglishUiTestCase):
             ],
         }
         with (
-            patch("sys.argv", ["subtitle_sync.py", "--find-turkish", str(source), "--model", str(model)]),
+            patch("sys.argv", ["subtitle_sync.py", "--find-turkish", str(source), "--model", str(model),
+                                "--original-language", "eng"]),
             patch("subtitle_search.find_movies", return_value=[match]) as lookup,
             patch("subtitle_sync.OpenSubtitles", return_value=self.client),
             patch("subtitle_sync.tool", side_effect=lambda name: name),
@@ -375,7 +455,7 @@ class SubtitleFinderTests(EnglishUiTestCase):
         }
         first = SubtitleCandidate(2, "First English BluRay", False, False, 50)
         second = SubtitleCandidate(3, "Second English BluRay", False, False, 30)
-        self.client.search.side_effect = [[self.candidate], [first, second]]
+        self.client.search.side_effect = [[first, second], [self.candidate]]
         self.client.download.side_effect = [
             (subtitle_payload(self.reference, 5000), 3),
             (subtitle_payload(self.reference), 2),
@@ -383,7 +463,7 @@ class SubtitleFinderTests(EnglishUiTestCase):
         ]
         with (
             patch("sys.argv", ["subtitle_sync.py", "--find-turkish", str(source), "--model", str(model),
-                              "--imdb-id", "tt15398776", "--save-transcripts"]),
+                              "--imdb-id", "tt15398776", "--original-language", "eng", "--save-transcripts"]),
             patch("subtitle_sync.OpenSubtitles", return_value=self.client),
             patch("subtitle_sync.tool", side_effect=lambda name: name),
             patch("subtitle_sync.identify", return_value=data),
@@ -393,12 +473,12 @@ class SubtitleFinderTests(EnglishUiTestCase):
             self.assertEqual(sync_main(), 0)
         extract.assert_not_called()
         self.assertEqual(verify.call_args.args[0], self.reference)
-        self.assertEqual([call.kwargs["language"] for call in self.client.search.call_args_list], ["tr", "en"])
+        self.assertEqual([call.kwargs["language"] for call in self.client.search.call_args_list], ["en", "tr"])
         self.assertEqual([call.args[0] for call in self.client.download.call_args_list], [first, second, self.candidate])
         self.client.login.assert_called_once_with()
         self.assertEqual(read_srt(source.with_suffix(".tr.srt")), self.cues)
         report, = (self.folder / ".mkvcleaner-subtitle-cache").glob("spoilers-*.txt")
-        self.assertIn("English SRT reference: opensubtitles-file-3", report.read_text(encoding="utf-8"))
+        self.assertIn("eng SRT reference: opensubtitles-file-3", report.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

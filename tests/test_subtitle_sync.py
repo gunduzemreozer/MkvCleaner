@@ -21,6 +21,7 @@ from subtitle_sync import (
     reference_audio_evidence,
     sample_windows,
     save_transcript_report,
+    original_reference_ids,
     select_reference_tracks,
     verify_reference_audio,
 )
@@ -288,13 +289,32 @@ class SubtitleReferenceTests(EnglishUiTestCase):
              "properties": {"language": "eng", "track_name": "full"}},
         ]
         self.assertEqual(select_reference_tracks(tracks, None, None), (1, 25, 29))
-        with self.assertRaises(ValueError):
-            select_reference_tracks(tracks, None, 27)
+        self.assertEqual(select_reference_tracks(tracks, None, 27), (1, 25, 27))
         self.assertEqual(select_reference_tracks(tracks[:2], None, None, allow_online_reference=True), (1, 25, None))
-        with self.assertRaisesRegex(ValueError, "English dialogue track"):
+        with self.assertRaisesRegex(ValueError, "original-language dialogue track"):
             select_reference_tracks(tracks[:1], None, None, allow_online_reference=True)
-        with self.assertRaisesRegex(ValueError, "full English SRT"):
+        with self.assertRaisesRegex(ValueError, "original-language text SRT"):
             select_reference_tracks(tracks[:2], None, 27, allow_online_reference=True)
+
+    def test_original_language_track_selection_uses_normalized_codes(self):
+        tracks = [
+            {"type": "audio", "id": 1, "codec": "AC-3", "properties": {"language": "ger"}},
+            {"type": "audio", "id": 2, "codec": "TrueHD", "properties": {"language": "deu"}},
+            {"type": "subtitles", "id": 3, "codec": "SubRip/SRT",
+             "properties": {"language": "de", "track_name": "full"}},
+            {"type": "subtitles", "id": 4, "codec": "SubRip/SRT",
+             "properties": {"language": "deu", "flag_hearing_impaired": True}},
+            {"type": "subtitles", "id": 5, "codec": "HDMV PGS",
+             "properties": {"language": "deu", "flag_hearing_impaired": True}},
+        ]
+        self.assertEqual(select_reference_tracks(tracks, None, None, language="deu"), (1, 2, 3))
+        self.assertEqual(original_reference_ids(tracks, "deu"), [3, 4])
+        self.assertEqual(original_reference_ids(tracks, "deu", selected_id=99), [])
+
+    def test_cjk_reference_has_usable_words_for_sample_selection(self):
+        cues = [Cue(start, start + 2_000, "これは字幕の確認用テキストです")
+                for start in range(0, 600_000, 20_000)]
+        self.assertEqual(len(sample_windows(cues, "jpn")), 10)
 
 
 if __name__ == "__main__":

@@ -110,6 +110,18 @@ def normalize_language(value: object) -> str | None:
     return _TERMINOLOGICAL.get(code, code)
 
 
+def iso639_1(value: object) -> str | None:
+    """Convert a recognized language to an OpenSubtitles/Whisper two-letter code."""
+    normalized = normalize_language(value)
+    if not normalized:
+        return None
+    return next(
+        (alpha2 for alpha2, code in _ALPHA2.items()
+         if _TERMINOLOGICAL.get(code, code) == normalized),
+        None,
+    )
+
+
 def track_language(track: dict) -> str | None:
     props = track.get("properties", {})
     # An explicit but undetermined IETF tag takes precedence over the legacy field.
