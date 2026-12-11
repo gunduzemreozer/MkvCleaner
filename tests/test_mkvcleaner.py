@@ -490,7 +490,7 @@ class ConfigAndCliTests(QuietTestCase):
                 self.assertEqual(main.main(), 0)
             self.assertEqual(run_remux.call_count, 2)
             menu_prompts = [call.args[0] for call in prompt.call_args_list if "Choose an option" in call.args[0]]
-            self.assertEqual(menu_prompts[-1], "Choose an option [0-8]: ")
+            self.assertEqual(menu_prompts[-1], "Choose an option [0-9]: ")
 
     def test_combined_menu_passes_the_prepared_turkish_subtitle_to_remux(self):
         with tempfile.TemporaryDirectory() as directory:

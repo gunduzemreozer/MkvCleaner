@@ -29,6 +29,7 @@ from selection import (
 )
 
 from remux import output_path, remux
+from bluray import convert_from_menu
 from movie_lookup import lookup_original_languages, select_movie, select_movie_filename
 from subtitle_cache import CACHE_FOLDER, cache_files, remove_cache_files
 from subtitle_sync import clean_movie_subtitle_cache, main as subtitle_main
@@ -326,13 +327,14 @@ def run_menu() -> int:
                 "  6  " + _("Show the command guide"),
                 "  7  Language / Dil (" + ("Türkçe" if get_language() == "tr" else "English") + ")",
                 "  8  " + _("Clean the subtitle cache"),
+                "  9  " + _("Create an MKV from a Blu-ray folder"),
                 "  0  " + _("Exit"),
             ))
         )
         try:
             can_resume = has_previous_questionnaire()
             menu_prompt = _(
-                "Choose an option [0-8, b=previous]: " if can_resume else "Choose an option [0-8]: "
+                "Choose an option [0-9, b=previous]: " if can_resume else "Choose an option [0-9]: "
             )
             choice = input(menu_prompt).strip().lower()
             if can_resume and choice in {"b", "back", "geri"}:
@@ -352,6 +354,10 @@ def run_menu() -> int:
             if choice == "8":
                 clear_previous_questionnaire()
                 clean_cache_from_menu()
+                continue
+            if choice == "9":
+                clear_previous_questionnaire()
+                convert_from_menu()
                 continue
             if choice not in {"1", "2", "3", "4", "5"}:
                 print(_("Choose a number from the menu."))

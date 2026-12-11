@@ -619,7 +619,7 @@ def find_subtitles(
         print(_("No embedded full original-language SRT. Searching OpenSubtitles for a {0} reference.",
                 reference_language), flush=True)
         references = client.search(**search, language=api_language)[:2]
-    print(_("Searching OpenSubtitles for Turkish SRTs using the film identity and a file fingerprint."), flush=True)
+    print(_("Searching OpenSubtitles for Turkish SRTs using the film identity and a file fingerprint.") if search.get('fingerprint') else _("Searching OpenSubtitles for Turkish SRTs using the film identity."), flush=True)
     candidates = client.search(**search, language="tr")
     return candidates, references
 
@@ -827,6 +827,7 @@ def check_subtitle(args: argparse.Namespace) -> int:
         client.login()
         search_parameters = file_search_parameters(
             movie, getattr(args, "imdb_id", None), identity=identity,
+            use_fingerprint=not getattr(args, "no_fingerprint", False),
         )
         searched_online_reference = reference_id is None
         candidates, original_candidates = find_subtitles(
@@ -918,6 +919,9 @@ def check_subtitle(args: argparse.Namespace) -> int:
             return 2
 
         if not verified:
+            if getattr(args, 'require_verified_reference', False):
+                print(_("Result: Uncertain (original-language reference could not be verified)."))
+                return 2
             if not yes_no(_("No original-language reference could be verified. Continue with low confidence using {0}?",
                             reference_source)):
                 print(_("Result: Uncertain (original-language reference could not be verified)."))
@@ -975,6 +979,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("movie", type=Path)
     parser.add_argument("subtitle", type=Path, nargs="?", help=_("External Turkish SRT path (defaults to an embedded Turkish SRT)"))
     parser.add_argument("--find-turkish", action="store_true", help=_("Search OpenSubtitles and save the best timed Turkish SRT"))
+    parser.add_argument("--no-fingerprint", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--require-verified-reference", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--try-all", action="store_true",
                         help=_("Try all eligible Turkish results on the first page, within the download quota"))
     parser.add_argument("--imdb-id", help=_("Use an IMDb ID instead of looking up the film (--find-turkish)"))

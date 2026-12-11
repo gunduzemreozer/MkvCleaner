@@ -327,19 +327,20 @@ def resolve_movie_identity(movie: Path) -> tuple[str, int | None, MovieMatch | N
 def file_search_parameters(
     movie: Path, imdb_id: str | None = None,
     *, identity: tuple[str, int | None, MovieMatch | None] | None = None,
+    use_fingerprint: bool = True,
 ) -> dict:
     if not movie.is_file():
         raise ValueError(_("MKV file not found: {0}", movie))
     if imdb_id:
-        return {"fingerprint": moviehash(movie), "imdb_id": imdb_id, "local_release": movie.name}
+        return {"fingerprint": moviehash(movie) if use_fingerprint else None, "imdb_id": imdb_id, "local_release": movie.name}
     title, year, match = identity if identity is not None else resolve_movie_identity(movie)
 
     if match and match.imdb_id:
         print(f"Film: {match.title} ({match.year or _('year unknown')}) | IMDb: {match.imdb_id}")
     else:
-        print(_("No IMDb ID confirmed. Results will be based on title and file fingerprint."))
+        print(_("No IMDb ID confirmed. Results will be based on title and file fingerprint.") if use_fingerprint else _("No IMDb ID confirmed. Results will be based on title and year."))
     return {
-        "fingerprint": moviehash(movie),
+        "fingerprint": moviehash(movie) if use_fingerprint else None,
         "imdb_id": match.imdb_id if match else None,
         "title": match.title if match else title,
         "year": match.year if match else year,

@@ -24,6 +24,7 @@ The interface starts in English. Select **7 · Language / Dil** to switch to Tur
 | **6** | Show the command guide. |
 | **7** | Choose English or Turkish for the interface. |
 | **8** | Clean subtitle caches and transcript reports in a folder, optionally including subfolders. |
+| **9** | List titles in a Blu-ray folder and create an MKV with MKVToolNix. |
 | **0** | Exit. |
 
 Use **4** to find a Turkish subtitle and remux the movie in one workflow. Choose the MKV once. A verified `.tr.srt` is added to the remux preview automatically. If that file already exists, the menu asks whether to reuse it as-is. If subtitle preparation fails or timing is uncertain, the workflow stops before remux. You still choose the retained tracks and confirm before writing the new MKV.
@@ -33,6 +34,16 @@ To run the two steps separately, use **2**, then select the saved `.tr.srt` at t
 The interface setting affects menus and application messages. The automatic subtitle finder searches for Turkish subtitles in either interface language.
 
 Confirmation prompts show `[y/N]` in both languages. Enter `y` to confirm, or press Enter to decline.
+
+## Blu-ray folders
+
+Choose **9** and supply an unencrypted disc folder, its `BDMV` folder, or `BDMV/index.bdmv`. MKVToolNix reads the playlists; MakeMKV is not required. Choose an item to inspect its duration, chapter count, source segments and detected tracks. Long titles are possible films, not confirmed matches. For supported single-clip, single-angle playlists, the app reads the playlist-specific track table and lets you choose which audio and subtitle tracks to keep. Single-clip playlists with a supported Dolby Vision enhancement-layer entry are supported; the output Dolby Vision profile, layer flags and compatibility metadata are compared with a short source sample before publishing. This metadata check does not replace playback testing. Other complex playlists or unmatched stream IDs cannot currently be converted safely; the app shows a warning and stops before writing. Compare similar titles and preview the beginning, middle or end before choosing. Preview uses VLC when installed, or `ffplay`, together with `ffprobe`, to seek directly in the referenced video segment without creating a new MKV. It is an approximate preview and ends at a segment boundary. Before playback, choose audio and subtitles by language; the original-language track is suggested when known and Turkish subtitles are suggested when available. When the original language is unknown, choose an audio track directly. Use `b` to return to the previous preview question. Tracks without usable stream IDs cannot be selected for preview. Close the player to return.
+
+After the MKV is created, you can optionally compare three short video and default-audio samples with the Blu-ray source. This requires ffmpeg and ffprobe, and currently supports single-segment playlists. It compares decoded video and matching encoded audio packets, including their relative timing. It reports an inconclusive result if the streams cannot be compared. This sample check does not verify subtitle content or Dolby Vision enhancement data.
+
+After choosing tracks, you can keep an embedded Turkish PGS without checking its timing. If no Turkish subtitle is selected, you can search for and verify an online Turkish SRT before creating the final MKV. Verification requires FFmpeg, whisper.cpp, a Whisper model and an OpenSubtitles API key as described below. It creates a temporary audio-only file, searches by film identity without a movie fingerprint, and stops if the timing cannot be verified. It requires the audio and video start times to match the playlist start; other cases are rejected.
+
+After confirmation, the output is written inside the disc folder. Existing files are never overwritten; the source is preserved. If verification fails after muxing completes, the output is kept under an `.unverified-1.mkv`-style name for inspection instead of being deleted. The app checks selected track types, codecs, languages, defaults and chapter counts; check playback and HDR in a compatible player. Allow enough space for the final MKV and, when searching online, temporary audio. Encrypted sources are not supported by this workflow.
 
 ## Commands
 
