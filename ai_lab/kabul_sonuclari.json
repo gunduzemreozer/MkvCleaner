@@ -1,0 +1,2276 @@
+[
+  {
+    "model": "mini",
+    "case": "clean",
+    "seconds": 27.0,
+    "matches": 538,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 164400,
+        "reference_ms": 164372,
+        "onset_ms": 164672,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331000,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 534900,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775300,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1146000,
+        "reference_ms": 1146145,
+        "onset_ms": 1146285,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326600,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1610000,
+        "reference_ms": 1610108,
+        "onset_ms": 1610448,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883300,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2085600,
+        "reference_ms": 2085666,
+        "onset_ms": 2085786,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2395600,
+        "reference_ms": 2395726,
+        "onset_ms": 2395766,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 10,
+        "time_ms": 2595800,
+        "reference_ms": 2595884,
+        "onset_ms": 2596044,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2872200,
+        "reference_ms": 2873829,
+        "onset_ms": 2874029,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2968900,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3263100,
+        "reference_ms": 3263134,
+        "onset_ms": 3263314,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 14,
+        "time_ms": 3574900,
+        "reference_ms": 3574988,
+        "onset_ms": 3575168,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3794700,
+        "reference_ms": 3794791,
+        "onset_ms": 3795131,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4069500,
+        "reference_ms": 4069565,
+        "onset_ms": 4069825,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 17,
+        "time_ms": 4243000,
+        "reference_ms": 4243030,
+        "onset_ms": 4243190,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4420000,
+        "reference_ms": 4420082,
+        "onset_ms": 4420242,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4987900,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5287800,
+        "reference_ms": 5287991,
+        "onset_ms": 5288411,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5393100,
+        "reference_ms": 5393221,
+        "onset_ms": 5393281,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        11
+      ],
+      "before_ms": 109.5,
+      "after_ms": 109.5
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        11
+      ],
+      "before_ms": 109.5,
+      "after_ms": 109.5
+    }
+  },
+  {
+    "model": "mini",
+    "case": "plus300",
+    "seconds": 28.22,
+    "matches": 538,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 164700,
+        "reference_ms": 164372,
+        "onset_ms": 164672,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331300,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 535200,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775600,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1146300,
+        "reference_ms": 1146145,
+        "onset_ms": 1146285,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326900,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1610300,
+        "reference_ms": 1610108,
+        "onset_ms": 1610448,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883600,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2085900,
+        "reference_ms": 2085666,
+        "onset_ms": 2085786,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2395900,
+        "reference_ms": 2395726,
+        "onset_ms": 2395766,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 10,
+        "time_ms": 2596100,
+        "reference_ms": 2595884,
+        "onset_ms": 2596044,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2872500,
+        "reference_ms": 2873829,
+        "onset_ms": 2874029,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2969200,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3263400,
+        "reference_ms": 3263134,
+        "onset_ms": 3263314,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 14,
+        "time_ms": 3575200,
+        "reference_ms": 3574988,
+        "onset_ms": 3575168,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3795000,
+        "reference_ms": 3794791,
+        "onset_ms": 3795131,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4069800,
+        "reference_ms": 4069565,
+        "onset_ms": 4069825,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 17,
+        "time_ms": 4243300,
+        "reference_ms": 4243030,
+        "onset_ms": 4243190,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4420300,
+        "reference_ms": 4420082,
+        "onset_ms": 4420242,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4988200,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5288100,
+        "reference_ms": 5287991,
+        "onset_ms": 5288411,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5393400,
+        "reference_ms": 5393221,
+        "onset_ms": 5393281,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        11
+      ],
+      "before_ms": 0.0,
+      "after_ms": 0.0
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        11
+      ],
+      "before_ms": 0.0,
+      "after_ms": 0.0
+    }
+  },
+  {
+    "model": "mini",
+    "case": "minus300",
+    "seconds": 27.57,
+    "matches": 538,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 164100,
+        "reference_ms": 164372,
+        "onset_ms": 164672,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 330700,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 534600,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775000,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1145700,
+        "reference_ms": 1146145,
+        "onset_ms": 1146285,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326300,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1609700,
+        "reference_ms": 1610108,
+        "onset_ms": 1610448,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883000,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2085300,
+        "reference_ms": 2085666,
+        "onset_ms": 2085786,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2395300,
+        "reference_ms": 2395726,
+        "onset_ms": 2395766,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 10,
+        "time_ms": 2595500,
+        "reference_ms": 2595884,
+        "onset_ms": 2596044,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2871900,
+        "reference_ms": 2873829,
+        "onset_ms": 2874029,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2968600,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3262800,
+        "reference_ms": 3263134,
+        "onset_ms": 3263314,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 14,
+        "time_ms": 3574600,
+        "reference_ms": 3574988,
+        "onset_ms": 3575168,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3794400,
+        "reference_ms": 3794791,
+        "onset_ms": 3795131,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4069200,
+        "reference_ms": 4069565,
+        "onset_ms": 4069825,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 17,
+        "time_ms": 4242700,
+        "reference_ms": 4243030,
+        "onset_ms": 4243190,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4419700,
+        "reference_ms": 4420082,
+        "onset_ms": 4420242,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4987600,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5287500,
+        "reference_ms": 5287991,
+        "onset_ms": 5288411,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5392800,
+        "reference_ms": 5393221,
+        "onset_ms": 5393281,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        4,
+        6,
+        9,
+        11,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 409.5,
+      "after_ms": 409.5
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        4,
+        6,
+        9,
+        11,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 409.5,
+      "after_ms": 409.5
+    }
+  },
+  {
+    "model": "mini",
+    "case": "plus1500",
+    "seconds": 29.48,
+    "matches": 538,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 165900,
+        "reference_ms": 164372,
+        "onset_ms": 164672,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 332500,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 536400,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 776800,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1147500,
+        "reference_ms": 1146145,
+        "onset_ms": 1146285,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1328100,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1611500,
+        "reference_ms": 1610108,
+        "onset_ms": 1610448,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1884800,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2087100,
+        "reference_ms": 2085666,
+        "onset_ms": 2085786,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2397100,
+        "reference_ms": 2395726,
+        "onset_ms": 2395766,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 10,
+        "time_ms": 2597300,
+        "reference_ms": 2595884,
+        "onset_ms": 2596044,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2873700,
+        "reference_ms": 2873829,
+        "onset_ms": 2874029,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2970400,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3264600,
+        "reference_ms": 3263134,
+        "onset_ms": 3263314,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 14,
+        "time_ms": 3576400,
+        "reference_ms": 3574988,
+        "onset_ms": 3575168,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3796200,
+        "reference_ms": 3794791,
+        "onset_ms": 3795131,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4071000,
+        "reference_ms": 4069565,
+        "onset_ms": 4069825,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 17,
+        "time_ms": 4244500,
+        "reference_ms": 4243030,
+        "onset_ms": 4243190,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4421500,
+        "reference_ms": 4420082,
+        "onset_ms": 4420242,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4989400,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5289300,
+        "reference_ms": 5287991,
+        "onset_ms": 5288411,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5394600,
+        "reference_ms": 5393221,
+        "onset_ms": 5393281,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 990.5,
+      "after_ms": 990.5
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 990.5,
+      "after_ms": 990.5
+    }
+  },
+  {
+    "model": "mini",
+    "case": "drift",
+    "seconds": 27.25,
+    "matches": 538,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 164456,
+        "reference_ms": 164372,
+        "onset_ms": 164672,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331114,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 535084,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775566,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1146394,
+        "reference_ms": 1146145,
+        "onset_ms": 1146285,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1327056,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1610553,
+        "reference_ms": 1610108,
+        "onset_ms": 1610448,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883947,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2086316,
+        "reference_ms": 2085666,
+        "onset_ms": 2085786,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2396423,
+        "reference_ms": 2395726,
+        "onset_ms": 2395766,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 10,
+        "time_ms": 2596691,
+        "reference_ms": 2595884,
+        "onset_ms": 2596044,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2873186,
+        "reference_ms": 2873829,
+        "onset_ms": 2874029,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2969920,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3264221,
+        "reference_ms": 3263134,
+        "onset_ms": 3263314,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 14,
+        "time_ms": 3576128,
+        "reference_ms": 3574988,
+        "onset_ms": 3575168,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3796003,
+        "reference_ms": 3794791,
+        "onset_ms": 3795131,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4070897,
+        "reference_ms": 4069565,
+        "onset_ms": 4069825,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 17,
+        "time_ms": 4244457,
+        "reference_ms": 4243030,
+        "onset_ms": 4243190,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4421518,
+        "reference_ms": 4420082,
+        "onset_ms": 4420242,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4989613,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5289616,
+        "reference_ms": 5287991,
+        "onset_ms": 5288411,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5394952,
+        "reference_ms": 5393221,
+        "onset_ms": 5393281,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 550.0,
+      "after_ms": 550.0
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 550.0,
+      "after_ms": 550.0
+    }
+  },
+  {
+    "model": "mini",
+    "case": "second_half",
+    "seconds": 27.17,
+    "matches": 538,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 164400,
+        "reference_ms": 164372,
+        "onset_ms": 164672,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331000,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 534900,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775300,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1146000,
+        "reference_ms": 1146145,
+        "onset_ms": 1146285,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326600,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1610000,
+        "reference_ms": 1610108,
+        "onset_ms": 1610448,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883300,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2085600,
+        "reference_ms": 2085666,
+        "onset_ms": 2085786,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2395600,
+        "reference_ms": 2395726,
+        "onset_ms": 2395766,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 10,
+        "time_ms": 2595800,
+        "reference_ms": 2595884,
+        "onset_ms": 2596044,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2872200,
+        "reference_ms": 2873829,
+        "onset_ms": 2874029,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2970900,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3265100,
+        "reference_ms": 3263134,
+        "onset_ms": 3263314,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 14,
+        "time_ms": 3576900,
+        "reference_ms": 3574988,
+        "onset_ms": 3575168,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3796700,
+        "reference_ms": 3794791,
+        "onset_ms": 3795131,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4071500,
+        "reference_ms": 4069565,
+        "onset_ms": 4069825,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 17,
+        "time_ms": 4245000,
+        "reference_ms": 4243030,
+        "onset_ms": 4243190,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4422000,
+        "reference_ms": 4420082,
+        "onset_ms": 4420242,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4989900,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5289800,
+        "reference_ms": 5287991,
+        "onset_ms": 5288411,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5395100,
+        "reference_ms": 5393221,
+        "onset_ms": 5393281,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 735.0,
+      "after_ms": 735.0
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 735.0,
+      "after_ms": 735.0
+    }
+  },
+  {
+    "model": "e5",
+    "case": "clean",
+    "seconds": 28.02,
+    "matches": 471,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 97300,
+        "reference_ms": 97388,
+        "onset_ms": 97388,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331000,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 534900,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775300,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1176200,
+        "reference_ms": 1176258,
+        "onset_ms": 1176498,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326600,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1643800,
+        "reference_ms": 1643850,
+        "onset_ms": 1643970,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883300,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2135300,
+        "reference_ms": 2135424,
+        "onset_ms": 2135544,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2374200,
+        "reference_ms": 2374288,
+        "onset_ms": 2374488,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2865900,
+        "reference_ms": 2865904,
+        "onset_ms": 2865984,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2968900,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3297400,
+        "reference_ms": 3297460,
+        "onset_ms": 3297770,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 14,
+        "time_ms": 3441900,
+        "reference_ms": 3441980,
+        "onset_ms": 3442260,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3703100,
+        "reference_ms": 3703116,
+        "onset_ms": 3703336,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4057200,
+        "reference_ms": 4057261,
+        "onset_ms": 4057271,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 17,
+        "time_ms": 4297600,
+        "reference_ms": 4297668,
+        "onset_ms": 4297948,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4402700,
+        "reference_ms": 4402773,
+        "onset_ms": 4402973,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4987900,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5274800,
+        "reference_ms": 5274936,
+        "onset_ms": 5275196,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5431000,
+        "reference_ms": 5431134,
+        "onset_ms": 5431254,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "unchanged",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [],
+      "before_ms": 109.5,
+      "after_ms": 109.5
+    },
+    "result": {
+      "status": "unchanged",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [],
+      "before_ms": 109.5,
+      "after_ms": 109.5
+    }
+  },
+  {
+    "model": "e5",
+    "case": "plus300",
+    "seconds": 28.48,
+    "matches": 471,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 97600,
+        "reference_ms": 97388,
+        "onset_ms": 97388,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331300,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 535200,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775600,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1176500,
+        "reference_ms": 1176258,
+        "onset_ms": 1176498,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326900,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1644100,
+        "reference_ms": 1643850,
+        "onset_ms": 1643970,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883600,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2135600,
+        "reference_ms": 2135424,
+        "onset_ms": 2135544,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2374500,
+        "reference_ms": 2374288,
+        "onset_ms": 2374488,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2866200,
+        "reference_ms": 2865904,
+        "onset_ms": 2865984,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2969200,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3297700,
+        "reference_ms": 3297460,
+        "onset_ms": 3297770,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 14,
+        "time_ms": 3442200,
+        "reference_ms": 3441980,
+        "onset_ms": 3442260,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3703400,
+        "reference_ms": 3703116,
+        "onset_ms": 3703336,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4057500,
+        "reference_ms": 4057261,
+        "onset_ms": 4057271,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 17,
+        "time_ms": 4297900,
+        "reference_ms": 4297668,
+        "onset_ms": 4297948,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4403000,
+        "reference_ms": 4402773,
+        "onset_ms": 4402973,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4988200,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5275100,
+        "reference_ms": 5274936,
+        "onset_ms": 5275196,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5431300,
+        "reference_ms": 5431134,
+        "onset_ms": 5431254,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "unchanged",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [],
+      "before_ms": 0.0,
+      "after_ms": 0.0
+    },
+    "result": {
+      "status": "unchanged",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [],
+      "before_ms": 0.0,
+      "after_ms": 0.0
+    }
+  },
+  {
+    "model": "e5",
+    "case": "minus300",
+    "seconds": 27.91,
+    "matches": 471,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 97000,
+        "reference_ms": 97388,
+        "onset_ms": 97388,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 330700,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 534600,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775000,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1175900,
+        "reference_ms": 1176258,
+        "onset_ms": 1176498,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326300,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1643500,
+        "reference_ms": 1643850,
+        "onset_ms": 1643970,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883000,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2135000,
+        "reference_ms": 2135424,
+        "onset_ms": 2135544,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2373900,
+        "reference_ms": 2374288,
+        "onset_ms": 2374488,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2865600,
+        "reference_ms": 2865904,
+        "onset_ms": 2865984,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2968600,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3297100,
+        "reference_ms": 3297460,
+        "onset_ms": 3297770,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 14,
+        "time_ms": 3441600,
+        "reference_ms": 3441980,
+        "onset_ms": 3442260,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3702800,
+        "reference_ms": 3703116,
+        "onset_ms": 3703336,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4056900,
+        "reference_ms": 4057261,
+        "onset_ms": 4057271,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 17,
+        "time_ms": 4297300,
+        "reference_ms": 4297668,
+        "onset_ms": 4297948,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4402400,
+        "reference_ms": 4402773,
+        "onset_ms": 4402973,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4987600,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5274500,
+        "reference_ms": 5274936,
+        "onset_ms": 5275196,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5430700,
+        "reference_ms": 5431134,
+        "onset_ms": 5431254,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "correct",
+      "scale": 1,
+      "delay_ms": 373,
+      "conflict_scenes": [],
+      "before_ms": 409.5,
+      "after_ms": 36.5
+    },
+    "result": {
+      "status": "insufficient",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [],
+      "before_ms": 409.5,
+      "after_ms": 409.5
+    }
+  },
+  {
+    "model": "e5",
+    "case": "plus1500",
+    "seconds": 27.64,
+    "matches": 471,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 98800,
+        "reference_ms": 97388,
+        "onset_ms": 97388,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 332500,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 536400,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 776800,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1177700,
+        "reference_ms": 1176258,
+        "onset_ms": 1176498,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1328100,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1645300,
+        "reference_ms": 1643850,
+        "onset_ms": 1643970,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1884800,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2136800,
+        "reference_ms": 2135424,
+        "onset_ms": 2135544,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2375700,
+        "reference_ms": 2374288,
+        "onset_ms": 2374488,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2867400,
+        "reference_ms": 2865904,
+        "onset_ms": 2865984,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2970400,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3298900,
+        "reference_ms": 3297460,
+        "onset_ms": 3297770,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 14,
+        "time_ms": 3443400,
+        "reference_ms": 3441980,
+        "onset_ms": 3442260,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3704600,
+        "reference_ms": 3703116,
+        "onset_ms": 3703336,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4058700,
+        "reference_ms": 4057261,
+        "onset_ms": 4057271,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 17,
+        "time_ms": 4299100,
+        "reference_ms": 4297668,
+        "onset_ms": 4297948,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4404200,
+        "reference_ms": 4402773,
+        "onset_ms": 4402973,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4989400,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5276300,
+        "reference_ms": 5274936,
+        "onset_ms": 5275196,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5432500,
+        "reference_ms": 5431134,
+        "onset_ms": 5431254,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "correct",
+      "scale": 1,
+      "delay_ms": -1427,
+      "conflict_scenes": [],
+      "before_ms": 990.5,
+      "after_ms": 36.5
+    },
+    "result": {
+      "status": "correct",
+      "scale": 1,
+      "delay_ms": -1427,
+      "conflict_scenes": [],
+      "before_ms": 990.5,
+      "after_ms": 36.5
+    }
+  },
+  {
+    "model": "e5",
+    "case": "drift",
+    "seconds": 28.17,
+    "matches": 471,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 97333,
+        "reference_ms": 97388,
+        "onset_ms": 97388,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331114,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 535084,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775566,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1176604,
+        "reference_ms": 1176258,
+        "onset_ms": 1176498,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1327056,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1644364,
+        "reference_ms": 1643850,
+        "onset_ms": 1643970,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883947,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2136033,
+        "reference_ms": 2135424,
+        "onset_ms": 2135544,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2375015,
+        "reference_ms": 2374288,
+        "onset_ms": 2374488,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2866884,
+        "reference_ms": 2865904,
+        "onset_ms": 2865984,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2969920,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3298532,
+        "reference_ms": 3297460,
+        "onset_ms": 3297770,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 14,
+        "time_ms": 3443082,
+        "reference_ms": 3441980,
+        "onset_ms": 3442260,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3704372,
+        "reference_ms": 3703116,
+        "onset_ms": 3703336,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4058593,
+        "reference_ms": 4057261,
+        "onset_ms": 4057271,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 17,
+        "time_ms": 4299076,
+        "reference_ms": 4297668,
+        "onset_ms": 4297948,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4404212,
+        "reference_ms": 4402773,
+        "onset_ms": 4402973,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4989613,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5276611,
+        "reference_ms": 5274936,
+        "onset_ms": 5275196,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5432865,
+        "reference_ms": 5431134,
+        "onset_ms": 5431254,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 439.5,
+      "after_ms": 439.5
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 439.5,
+      "after_ms": 439.5
+    }
+  },
+  {
+    "model": "e5",
+    "case": "second_half",
+    "seconds": 27.08,
+    "matches": 471,
+    "observations": [
+      {
+        "scene": 0,
+        "time_ms": 97300,
+        "reference_ms": 97388,
+        "onset_ms": 97388,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 1,
+        "time_ms": 331000,
+        "reference_ms": 331039,
+        "onset_ms": 331319,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 2,
+        "time_ms": 534900,
+        "reference_ms": 534951,
+        "onset_ms": 535231,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 3,
+        "time_ms": 775300,
+        "reference_ms": 775316,
+        "onset_ms": 775496,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 4,
+        "time_ms": 1176200,
+        "reference_ms": 1176258,
+        "onset_ms": 1176498,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 5,
+        "time_ms": 1326600,
+        "reference_ms": 1326700,
+        "onset_ms": 1326900,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 6,
+        "time_ms": 1643800,
+        "reference_ms": 1643850,
+        "onset_ms": 1643970,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 7,
+        "time_ms": 1883300,
+        "reference_ms": 1883381,
+        "onset_ms": 1883781,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 8,
+        "time_ms": 2135300,
+        "reference_ms": 2135424,
+        "onset_ms": 2135544,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 9,
+        "time_ms": 2374200,
+        "reference_ms": 2374288,
+        "onset_ms": 2374488,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 11,
+        "time_ms": 2865900,
+        "reference_ms": 2865904,
+        "onset_ms": 2865984,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 12,
+        "time_ms": 2970900,
+        "reference_ms": 2968924,
+        "onset_ms": 2969244,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 13,
+        "time_ms": 3299400,
+        "reference_ms": 3297460,
+        "onset_ms": 3297770,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 14,
+        "time_ms": 3443900,
+        "reference_ms": 3441980,
+        "onset_ms": 3442260,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 15,
+        "time_ms": 3705100,
+        "reference_ms": 3703116,
+        "onset_ms": 3703336,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 16,
+        "time_ms": 4059200,
+        "reference_ms": 4057261,
+        "onset_ms": 4057271,
+        "uncertainty_ms": 210
+      },
+      {
+        "scene": 17,
+        "time_ms": 4299600,
+        "reference_ms": 4297668,
+        "onset_ms": 4297948,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 18,
+        "time_ms": 4404700,
+        "reference_ms": 4402773,
+        "onset_ms": 4402973,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 20,
+        "time_ms": 4989900,
+        "reference_ms": 4988108,
+        "onset_ms": 4988288,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 21,
+        "time_ms": 5276800,
+        "reference_ms": 5274936,
+        "onset_ms": 5275196,
+        "uncertainty_ms": 200
+      },
+      {
+        "scene": 22,
+        "time_ms": 5433000,
+        "reference_ms": 5431134,
+        "onset_ms": 5431254,
+        "uncertainty_ms": 200
+      }
+    ],
+    "ilk_karar": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 200.0,
+      "after_ms": 200.0
+    },
+    "result": {
+      "status": "conflict",
+      "scale": 1.0,
+      "delay_ms": 0,
+      "conflict_scenes": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22
+      ],
+      "before_ms": 200.0,
+      "after_ms": 200.0
+    }
+  }
+]

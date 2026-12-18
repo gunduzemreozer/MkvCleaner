@@ -369,7 +369,7 @@ class ConfigAndCliTests(QuietTestCase):
                 self.assertEqual(main.main(), 0)
             probe.assert_called_once_with(movie)
             self.assertEqual([call.args[0] for call in sync.call_args_list], [
-                ["--find-turkish", str(movie)], [str(movie), str(subtitle)],
+                ["--find-turkish", str(movie)], ["--semantic", str(movie), str(subtitle)],
             ])
             self.assertIn("Command guide", self.stdout.getvalue())
             self.assertIn("subtitle_search.py", self.stdout.getvalue())
@@ -502,7 +502,7 @@ class ConfigAndCliTests(QuietTestCase):
             subtitle_track = track(0, "subtitles", "und", "SRT")
 
             def find_subtitle(arguments):
-                self.assertEqual(arguments, ["--find-turkish", "--output", str(subtitle), str(movie)])
+                self.assertEqual(arguments, ["--semantic", "--interactive-candidates", "--find-turkish", "--output", str(subtitle), str(movie)])
                 subtitle.write_bytes(payload)
                 return 0
 
@@ -546,6 +546,24 @@ class ConfigAndCliTests(QuietTestCase):
             sync.assert_not_called()
             run_remux.assert_not_called()
             self.assertIn("Combined operation cancelled.", self.stdout.getvalue())
+
+    def test_combined_search_preserves_existing_subtitles_and_uses_new_one(self):
+        with tempfile.TemporaryDirectory() as directory:
+            movie = Path(directory, "Movie.mkv")
+            existing = movie.with_suffix(".tr.srt")
+            existing.write_text("old", encoding="utf-8")
+            movie.with_suffix(".tr.1.srt").write_text("older", encoding="utf-8")
+            target = movie.with_suffix(".tr.2.srt")
+            with (patch("builtins.input", return_value="2"),
+                  patch("main.subtitle_main", return_value=0) as sync,
+                  patch("main.prepared_turkish_subtitle", return_value="prepared") as prepare,
+                  patch("main.main", return_value=0) as remux_main):
+                self.assertEqual(main.remux_from_menu(movie, find_turkish=True), 0)
+            self.assertEqual(existing.read_text(), "old")
+            self.assertEqual(movie.with_suffix(".tr.1.srt").read_text(), "older")
+            self.assertIn(str(target), sync.call_args.args[0])
+            prepare.assert_called_once_with(target)
+            self.assertEqual(remux_main.call_args.kwargs["external_subtitle"], "prepared")
 
     def test_cli_preview_and_explicit_remux(self):
         with tempfile.TemporaryDirectory() as directory:

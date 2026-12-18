@@ -221,15 +221,28 @@ def remux_from_menu(movie: Path, *, find_turkish: bool = False) -> int:
     external_subtitle = None
     if find_turkish:
         subtitle_path = movie.with_suffix(".tr.srt")
+        search = True
         if subtitle_path.is_file():
-            reuse = yes_no_or_back(_("Use existing {0} without rechecking timing?", subtitle_path.name))
-            if reuse is None:
-                return BACK_TO_PATH
-            if not reuse:
-                print(_("Combined operation cancelled."))
-                return 0
-        else:
-            result = subtitle_main(["--find-turkish", "--output", str(subtitle_path), str(movie)])
+            print(_("Existing subtitle: {0}", subtitle_path.name))
+            while True:
+                choice = input(_("1=use existing, 2=search for another, 0=cancel, b=back: ")).strip().casefold()
+                if choice in {"b", "back", "geri"}:
+                    return BACK_TO_PATH
+                if choice in {"", "0", "n", "no", "h", "hayır", "hayir"}:
+                    print(_("Combined operation cancelled."))
+                    return 0
+                if choice in {"1", "y", "yes", "e", "evet"}:
+                    search = False
+                    break
+                if choice == "2":
+                    number = 1
+                    while os.path.lexists(subtitle_path):
+                        subtitle_path = movie.with_suffix(f".tr.{number}.srt")
+                        number += 1
+                    break
+                print(_("Choose 1, 2, 0, or b."))
+        if search:
+            result = subtitle_main(["--semantic", "--interactive-candidates", "--find-turkish", "--output", str(subtitle_path), str(movie)])
             if result != 0:
                 print(_("Remux was skipped because subtitle preparation did not finish successfully."))
                 return result
@@ -386,10 +399,10 @@ def run_menu() -> int:
                     value = input(_("Drag in the Turkish SRT (Enter to use an embedded subtitle, b=previous): ")).strip()
                     if value.casefold() in {"b", "back", "geri"}:
                         continue
-                    paths = [file_path]
+                    paths = ["--semantic", file_path]
                     if value:
                         paths.append(str(entered_path(value).absolute()))
-                    result = subtitle_main(paths)
+                    result = subtitle_main(paths, interactive_encoding=bool(value))
                 break
             else:
                 continue

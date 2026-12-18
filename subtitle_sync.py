@@ -27,7 +27,7 @@ from subtitle_search import (
     OpenSubtitles, SubtitleCandidate, download_text, file_search_parameters, imdb_number,
     resolve_movie_identity,
 )
-from subtitles import yes_no
+from subtitles import read_subtitle_text, yes_no
 from ui import _
 
 # 100 ms bins are finer than the tolerance used to classify a timing correction.
@@ -80,7 +80,7 @@ class Alignment:
     def verdict(self) -> str:
         if self.scale != 1:
             return "Time scale correction"
-        if abs(self.delay_ms) >= 300:
+        if abs(self.delay_ms) > 300:
             return "Fixed delay correction"
         return "Timing aligned"
 
@@ -327,6 +327,7 @@ def align_timings(reference: list[Cue], candidate: list[Cue], windows: list[Wind
 
     corrected = shifted(mask, delay)
     supported = []
+    regional_conflicts = []
     for window in windows:
         start = window.start // BIN_MS
         count = (window.end - window.start) // BIN_MS
@@ -334,14 +335,16 @@ def align_timings(reference: list[Cue], candidate: list[Cue], windows: list[Wind
         ref_window = (reference_mask >> start) & window_mask
         ref_bins = ref_window.bit_count()
         base_score = timing_score(ref_window, (corrected >> start) & window_mask, count, ref_bins)
-        nearby = max(
-            timing_score(ref_window, (shifted(corrected, delta) >> start) & window_mask, count, ref_bins)
+        nearby, local_delay = max(
+            (timing_score(ref_window, (shifted(corrected, delta) >> start) & window_mask, count, ref_bins), delta)
             for delta in range(-25, 26)
         )
+        if abs(local_delay * BIN_MS) > 500 and nearby - base_score >= 0.08:
+            regional_conflicts.append(window)
         if base_score >= 0.20 and nearby - base_score <= 0.15:
             supported.append(window)
 
-    if not enough_windows(windows, supported):
+    if not enough_windows(windows, supported) or len(regional_conflicts) >= 2:
         return None
     return Alignment(scale, delay * BIN_MS, len(supported), len(windows), score)
 
@@ -688,10 +691,36 @@ def shifted_srt(cues: list[Cue], alignment: Alignment) -> str:
     return "\n".join(blocks)
 
 
+def turkish_character_warning(cues: list[Cue]) -> bool:
+    """Detect one common, conspicuous pattern; lack of warning is not proof of quality."""
+    dialogue = " ".join(re.sub(r"<[^>]*>|\{[^}]*\}", "", cue.text) for cue in cues)
+    letters = [char for char in dialogue if char.isalpha()]
+    common_turkish_words = sum(word in {"bir", "bu", "ben", "sen", "ve", "ne", "için", "icin"}
+                               for word in words(dialogue))
+    return (len(letters) >= 500 and not any(char in dialogue for char in "ğĞıİşŞ")
+            and (sum(char in "çÇöÖüÜ" for char in dialogue) >= 10 or common_turkish_words >= 20))
+
+
+def choose_candidate(cues: list[Cue], remaining: int | None) -> str:
+    if not turkish_character_warning(cues):
+        return "1"
+    print(_("Warning: Turkish letters ğ, ı, ş and İ are missing. The subtitle may have simplified spelling."))
+    print(_("Dialogue samples (may contain spoilers):"))
+    for cue in cues[:3]:
+        print("  " + " / ".join(cue.text.splitlines()))
+    if remaining is not None:
+        print(_("OpenSubtitles downloads remaining: {0}", remaining))
+    while True:
+        choice = input(_("1=use this subtitle, 2=try next, 0=cancel [2]: ")).strip().casefold() or "2"
+        if choice in {"1", "2", "0"}:
+            return choice
+        print(_("Choose 1, 2, or 0."))
+
+
 def save_best_subtitle(
     client: OpenSubtitles, candidates: list[SubtitleCandidate], output: Path,
     reference: list[Cue], windows: list[Window], duration_ms: int,
-    *, try_all: bool = False,
+    *, try_all: bool = False, interactive_candidates: bool = False,
 ) -> int:
     if os.path.lexists(output):
         raise FileExistsError(_("Subtitle output already exists: {0}", output))
@@ -713,6 +742,19 @@ def save_best_subtitle(
                 print(_("  No consistent timing match."))
             else:
                 print(_("  Timing matches in {0}/{1} windows.", alignment.supported, alignment.total))
+                if interactive_candidates:
+                    choice = choose_candidate(cues, remaining)
+                    if choice == "0":
+                        return 2
+                    if choice == "1":
+                        if alignment.scale != 1 or abs(alignment.delay_ms) > 300:
+                            text = shifted_srt(cues, alignment)
+                            print(_("Applied time scale {0:.6f} and delay {1:+d} ms.", alignment.scale, alignment.delay_ms))
+                        return write_new_srt(output, text)
+                    if remaining == 0:
+                        print(_("No downloads remain; no new subtitle was saved."))
+                        return 2
+                    continue
                 ranked.append((alignment, candidate, text, cues))
                 ranked.sort(key=lambda item: (
                     item[0].supported, item[0].score, item[1].exact_hash,
@@ -733,6 +775,7 @@ def save_best_subtitle(
 
     if not ranked:
         print(_("Result: Uncertain (no downloaded Turkish candidate passed the timing check)."))
+        print(_("No subtitle was saved. Try another release matching your movie, or check an existing SRT from menu option 5. Downloads may be limited by your OpenSubtitles quota."))
         return 2
 
     alignment, candidate, text, cues = ranked[0]
@@ -741,8 +784,15 @@ def save_best_subtitle(
         text = shifted_srt(cues, alignment)
         print(_("Applied time scale {0:.6f} and delay {1:+d} ms.", alignment.scale, alignment.delay_ms))
     else:
-        print(_("Kept the original timing (estimated difference {0:+d} ms).", alignment.delay_ms))
+        if alignment.delay_ms:
+            print(_("Kept the original timing: the estimated {0:+d} ms shift is too small to verify reliably against the audio.", alignment.delay_ms))
+        else:
+            print(_("Kept the original timing (estimated difference {0:+d} ms).", alignment.delay_ms))
 
+    return write_new_srt(output, text)
+
+
+def write_new_srt(output, text):
     with output.open("x", encoding="utf-8", newline="\n") as subtitle:
         try:
             subtitle.write(text)
@@ -753,6 +803,60 @@ def save_best_subtitle(
             raise
     print(_("Saved Turkish SRT: {0}", output))
     return 0
+
+
+def semantic_sync(movie, audio, duration, reference, local, client, candidates, output, *, interactive_candidates=False):
+    from ai_lab.bridge import analyze
+
+    remaining = None
+    for item in candidates if client else [None]:
+        if remaining == 0:
+            break
+        cues = local
+        if client:
+            print(_("Checking Turkish candidate {0}", item.file_id), flush=True)
+            payload, remaining = client.download(item)
+            try:
+                text = download_text(payload)
+                cues = parse_srt(text)
+            except ValueError as error:
+                print(_("  Skipped: {0}", error))
+                continue
+        if max(c.end for c in cues) > duration * 1.12 + 60000:
+            print(_("The subtitle extends well past the movie."))
+            continue
+        result = analyze(movie, audio, duration, reference, cues)
+        if client and interactive_candidates and result.status in {"unchanged", "correct"}:
+            if result.status == "unchanged":
+                print(_("Timing check passed; no correction suggested."))
+            else:
+                print(_("Timing check suggests scale {0:.6f} and delay {1:+d} ms.", result.scale, result.delay_ms))
+            choice = choose_candidate(cues, remaining)
+            if choice == "0":
+                return 2
+            if choice == "2":
+                if remaining == 0:
+                    print(_("No downloads remain; no new subtitle was saved."))
+                    return 2
+                continue
+        if result.status == "unchanged":
+            print(_("No correction. A 300 ms shift cannot be confirmed reliably."))
+            return write_new_srt(output, text) if client else 0
+        if result.status == "correct":
+            target = output or movie.with_suffix(".synced.tr.srt")
+            if any(round(c.start * result.scale + result.delay_ms) < 0 for c in cues):
+                print(_("Correction would move a cue before zero."))
+                continue
+            written = write_new_srt(target, shifted_srt(cues, result))
+            print(_("Applied time scale {0:.6f} and delay {1:+d} ms.", result.scale, result.delay_ms))
+            return written
+        for scene in result.conflict_scenes:
+            print(_("Timing conflict near {0} – {1}", movie_timestamp(duration*scene//24),
+                    movie_timestamp(duration*(scene+1)//24)))
+        print(_("Result: Uncertain (no consistent Turkish timing match across the movie)."))
+    if client and interactive_candidates:
+        print(_("No more candidates were accepted; no new subtitle was saved."))
+    return 2
 
 
 def check_subtitle(args: argparse.Namespace) -> int:
@@ -774,10 +878,8 @@ def check_subtitle(args: argparse.Namespace) -> int:
         source_srt = args.subtitle.expanduser().absolute()
         if source_srt.suffix.casefold() != ".srt":
             raise ValueError(_("Choose a Turkish SRT file."))
-        candidate = read_srt(source_srt, args.encoding)
-    if not model.is_file():
-        raise FileNotFoundError(_("Whisper model not found. Supply a downloaded model with --model."))
-    ffmpeg, whisper = tool("ffmpeg"), tool(args.whisper)
+        candidate = (parse_srt(read_subtitle_text(source_srt).decode("utf-8"))
+                     if getattr(args, "interactive_encoding", False) else read_srt(source_srt, args.encoding))
     info = identify(movie)
     try:
         cutoff = time.time() - RETENTION_DAYS * 86400
@@ -794,6 +896,7 @@ def check_subtitle(args: argparse.Namespace) -> int:
     duration_ms = duration // 1_000_000
     if candidate is not None and max(cue.end for cue in candidate) > duration_ms * 1.12 + 60_000:
         print(_("Result: Uncertain (Turkish subtitle extends well past the movie)."))
+        print(_("Check that the subtitle is for the same movie and edition, then try another SRT."))
         return 2
 
     tracks = info.get("tracks", [])
@@ -820,6 +923,12 @@ def check_subtitle(args: argparse.Namespace) -> int:
         tracks, getattr(args, "audio_id", None), getattr(args, "reference_id", None),
         language=original_language, allow_online_reference=client is not None,
     )
+    semantic = (getattr(args, "semantic", False) and original_language == "eng"
+                and reference_id is not None)
+    if not semantic:
+        if not model.is_file():
+            raise FileNotFoundError(_("Whisper model not found. Supply a downloaded model with --model."))
+        ffmpeg, whisper = tool("ffmpeg"), tool(args.whisper)
     search_parameters = None
     original_candidates = []
     searched_online_reference = False
@@ -856,7 +965,13 @@ def check_subtitle(args: argparse.Namespace) -> int:
             candidate = load_embedded_srt(mkvextract, movie, turkish_id, directory, "Turkish", segment_uid)
             if max(cue.end for cue in candidate) > duration_ms * 1.12 + 60_000:
                 print(_("Result: Uncertain (Turkish subtitle extends well past the movie)."))
+                print(_("Check that the subtitle is for the same movie and edition, then try another SRT."))
                 return 2
+        if semantic:
+            reference = load_embedded_srt(mkvextract, movie, reference_id, directory, "eng", segment_uid)
+            return semantic_sync(movie, audio_index, duration_ms, reference, candidate,
+                                 client, candidates if client else [], output,
+                                 interactive_candidates=getattr(args, "interactive_candidates", False))
         print(_("Whisper: {0}, model: {1}, language: {2}", Path(whisper).name, model.name, whisper_language),
               flush=True)
 
@@ -916,9 +1031,12 @@ def check_subtitle(args: argparse.Namespace) -> int:
 
         if reference is None or not windows:
             print(_("Result: No usable original-language subtitle reference was found."))
+            print(_("Try subtitle search (menu option 2) to find an online reference, or use a movie with a full original-language SRT track."))
             return 2
 
         if not verified:
+            print(_("The reference could not be matched reliably to the movie audio. Check the original-language audio and subtitle tracks, or try another release."))
+            print(_("Continuing gives a provisional result; it does not confirm sync with the audio."))
             if getattr(args, 'require_verified_reference', False):
                 print(_("Result: Uncertain (original-language reference could not be verified)."))
                 return 2
@@ -942,7 +1060,13 @@ def check_subtitle(args: argparse.Namespace) -> int:
     if client is not None:
         if low_confidence:
             print(_("Proceeding with an unverified original-language reference at your request."))
-        return save_best_subtitle(client, candidates, output, reference, windows, duration_ms, try_all=args.try_all)
+        options = {"try_all": args.try_all}
+        if getattr(args, "interactive_candidates", False):
+            options["interactive_candidates"] = True
+        result = save_best_subtitle(client, candidates, output, reference, windows, duration_ms, **options)
+        if low_confidence and result == 0:
+            print(_("The saved subtitle is provisional: its timing was not verified against the movie audio. Check it during playback."))
+        return result
 
     alignment = align_timings(reference, candidate, windows)
     if not verified and not low_confidence:
@@ -963,10 +1087,15 @@ def check_subtitle(args: argparse.Namespace) -> int:
 
     if alignment is None:
         print(_("Result: Uncertain (no consistent Turkish timing match across the movie)."))
+        print(_("No reliable correction can be suggested. Try a Turkish SRT for the same movie release, or search again from menu option 2."))
         return 2
 
     print(_("Turkish timing supported in {0}/{1} sample windows.", alignment.supported, alignment.total))
+    if alignment.scale == 1 and 0 < abs(alignment.delay_ms) <= 300:
+        print(_("Estimated subtitle-to-reference difference: {0:+d} ms; this is too small to verify reliably against the audio.", alignment.delay_ms))
     print(_("Result: {0}", _(alignment.verdict)))
+    if low_confidence:
+        print(_("This result is provisional: the reference was not verified against the movie audio. Check the timing during playback."))
     if alignment.verdict != "Timing aligned":
         print(_("Suggested delay: {0:+d} ms (positive is later)", alignment.delay_ms))
         if alignment.scale != 1:
@@ -974,11 +1103,13 @@ def check_subtitle(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, interactive_encoding: bool = False) -> int:
     parser = argparse.ArgumentParser(description=_("Check or find a Turkish SRT without showing film dialogue."))
     parser.add_argument("movie", type=Path)
     parser.add_argument("subtitle", type=Path, nargs="?", help=_("External Turkish SRT path (defaults to an embedded Turkish SRT)"))
     parser.add_argument("--find-turkish", action="store_true", help=_("Search OpenSubtitles and save the best timed Turkish SRT"))
+    parser.add_argument("--semantic", action="store_true", help="Use local multilingual E5 + MMS for embedded English SRT")
+    parser.add_argument("--interactive-candidates", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-fingerprint", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--require-verified-reference", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--try-all", action="store_true",
@@ -995,6 +1126,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--save-transcripts", action="store_true",
                         help=_("Save sampled audio and SRT dialogue as text (contains spoilers)"))
     args = parser.parse_args(argv)
+    args.interactive_encoding = interactive_encoding
     if args.find_turkish and args.subtitle is not None:
         parser.error(_("A Turkish SRT path cannot be combined with --find-turkish."))
     if (args.imdb_id or args.output or args.try_all) and not args.find_turkish:

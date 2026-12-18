@@ -27,7 +27,9 @@ The interface starts in English. Select **7 · Language / Dil** to switch to Tur
 | **9** | List titles in a Blu-ray folder and create an MKV with MKVToolNix. |
 | **0** | Exit. |
 
-Use **4** to find a Turkish subtitle and remux the movie in one workflow. Choose the MKV once. A verified `.tr.srt` is added to the remux preview automatically. If that file already exists, the menu asks whether to reuse it as-is. If subtitle preparation fails or timing is uncertain, the workflow stops before remux. You still choose the retained tracks and confirm before writing the new MKV.
+Use **4** to find a Turkish subtitle and remux the movie in one workflow. Choose the MKV once. A timing-checked subtitle you accept is added to the remux preview. If subtitle preparation fails or timing is uncertain, the workflow stops before remux. You still choose the retained tracks and confirm before writing the new MKV.
+
+When a candidate passes the timing check, menu **4** checks for a common pattern of missing Turkish letters. If the pattern is found, you can accept the subtitle, try the next candidate, or cancel. Otherwise it is selected automatically. This spelling check is a heuristic: it can miss errors or warn about unusual text. Candidate downloads count against the OpenSubtitles quota. If a `.tr.srt` already exists, you can use it or search again; a new search saves to an available `.tr.1.srt`, `.tr.2.srt`, and so on without overwriting existing files.
 
 To run the two steps separately, use **2**, then select the saved `.tr.srt` at the `Add external subtitle?` prompt in **3**. Use **1** to inspect the new MKV.
 

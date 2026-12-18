@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+ai_lab/models/
 .DS_Store
 Thumbs.db
 *.mkv

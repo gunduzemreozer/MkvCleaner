@@ -75,6 +75,12 @@ class SubtitleTimingTests(EnglishUiTestCase):
         self.assertIsNone(align_timings(self.reference, cut, self.windows))
         self.assertIsNone(align_timings(self.reference, scrambled, self.windows))
 
+    def test_subsecond_regional_shift_is_not_reported_as_verified(self):
+        candidate = [Cue(cue.start + (900 if 130 <= index < 280 else 0),
+                         cue.end + (900 if 130 <= index < 280 else 0), cue.text)
+                     for index, cue in enumerate(self.reference)]
+        self.assertIsNone(align_timings(self.reference, candidate, self.windows))
+
 
 class SubtitleReferenceTests(EnglishUiTestCase):
     def test_expired_cleanup_preserves_recent_entries_and_reports(self):
@@ -278,6 +284,24 @@ class SubtitleReferenceTests(EnglishUiTestCase):
                         read_srt(path, encoding),
                         [Cue(62_300, 63_900, "Türkçe örnek: İğüşç")],
                     )
+
+    def test_menu_srt_encoding_prompt_reads_cp1254_without_modifying_file(self):
+        from subtitle_sync import main
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subtitle = root / "subtitle.srt"
+            original = "1\n00:00:01,000 --> 00:00:02,000\nİğüşç\n".encode("cp1254")
+            subtitle.write_bytes(original)
+            with (patch("builtins.input", side_effect=["bad-encoding", "", "y"]),
+                  patch("subtitle_sync.parse_srt", wraps=__import__("subtitle_sync").parse_srt) as parse,
+                  patch("sys.stderr", new_callable=io.StringIO),
+                  patch("sys.stdout", new_callable=io.StringIO) as stdout):
+                self.assertEqual(main([str(root / "movie.mkv"), str(subtitle),
+                                       "--model", str(root / "missing")], interactive_encoding=True), 1)
+            parse.assert_called_once_with(original.decode("cp1254"))
+            self.assertEqual(subtitle.read_bytes(), original)
+            self.assertIn("Cannot decode subtitle", stdout.getvalue())
 
     def test_track_ids_and_audio_ordinal_are_distinct(self):
         tracks = [
